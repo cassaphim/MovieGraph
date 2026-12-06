@@ -162,6 +162,7 @@ canvas#graph{background:var(--ground)}
 .brand{padding:7px 18px 7px 8px}
 .brand h1{font-size:16px;font-weight:700;letter-spacing:-.02em}
 .brand h1 span{font-weight:400;color:var(--ink-2)}
+.brand h1 small{font-size:.5em;font-weight:400;letter-spacing:.02em;color:var(--ink-2);margin-left:5px}
 #search{padding:0 20px}
 .iconbtn{border-radius:999px;background:var(--ink);color:var(--panel);border-color:var(--ink)}
 .iconbtn:hover{background:var(--pear);border-color:var(--pear);color:var(--ink)}
@@ -258,6 +259,8 @@ body.arch #tray label,body.arch #sort{display:none}
 .poster.mine{position:relative;box-shadow:0 0 16px 2px rgba(216,38,28,.2)}
 body.arch #tray header{margin-bottom:0}
 body.arch #cards{padding:18px 12px 4px;margin:0 -12px}
+#cards .vspace{position:relative;flex:none;height:196px}
+#cards .vspace .card{position:absolute;top:0}
 body.tray-on #zoomer{bottom:300px}
 .badge{display:inline-block;background:var(--ink);color:var(--panel);border-radius:999px;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;padding:3px 10px;margin-bottom:12px}
 .chip.addtag{background:#C1BBAE;border-color:transparent;color:rgba(23,19,13,.5)}
@@ -297,7 +300,7 @@ body.tray-on #zoomer{bottom:300px}
 <div id="top">
   <div class="brand">
     <button class="iconbtn" id="railbtn" title="Show or hide filters" aria-label="Show or hide filters">☰</button>
-    <h1>Movie Graph</h1>
+    <h1>Movie Graph <small id="ver" title="Version 1.1">v1.1</small></h1>
   </div>
   <div id="searchwrap">
     <input id="search" type="search" autocomplete="off" placeholder="Search an actor, film, tag or director" aria-label="Search an actor, film, tag or director">
@@ -1326,7 +1329,7 @@ d3.select(canvas)
 canvas.addEventListener('mousemove', ev => {
   const n = pick(ev) || null; const tip = $('#tip');
   if (n !== S.hover) { S.hover = n; computeHi(); requestDraw(); canvas.style.cursor = n ? 'pointer' : 'grab'; }
-  if (n) { tip.innerHTML = n.arch ? archTip(n.i) : n.hub ? `${esc(phrase(n.dim, n.value))}<small>${n.count} film${n.count === 1 ? '' : 's'} showing</small>` : `${esc(n.m.name)}<small>${esc([n.m.year, n.m.genre].filter(Boolean).join(', '))}</small>${n.bar ? ratingTip(n.m) : ''}`;
+  if (n) { tip.innerHTML = n.arch ? (n.hub != null ? archHubTip(n.hub) : archTip(n.i)) : n.hub ? `${esc(phrase(n.dim, n.value))}<small>${n.count} film${n.count === 1 ? '' : 's'} showing</small>` : `${esc(n.m.name)}<small>${esc([n.m.year, n.m.genre].filter(Boolean).join(', '))}</small>${n.bar ? ratingTip(n.m) : ''}`;
     tip.style.display = 'block'; tip.style.left = Math.min(innerWidth - 270, ev.clientX + 14) + 'px'; tip.style.top = Math.max(8, Math.min(ev.clientY + 14, innerHeight - tip.offsetHeight - 8)) + 'px'; }
   else tip.style.display = 'none';
 });
@@ -1334,7 +1337,7 @@ canvas.addEventListener('mouseleave', () => { S.hover = null; $('#tip').style.di
 canvas.addEventListener('click', ev => {
   if (barDragged) { barDragged = false; return; }
   const n = pick(ev);
-  if (S.view === 'arch') { if (n) archSelect(n.i); else { archSelect(null); if (A.focus) archFocus(null); } return; }
+  if (S.view === 'arch') { if (n && n.hub != null) archGenre(n.hub); else if (n) archSelect(n.i); else { archSelect(null); if (A.focus || A.gsel != null) archFocus(null); } return; }
   if (!n) { if (S.sel != null || S.focus) { select(null); setFocus(null); } return; }
   if (n.hub) setFocus({ dim:n.dim, value:n.value, id:n.id }); else select(n.m.id);
 });
@@ -1718,13 +1721,13 @@ async function details(id) {
   return { id:d.id, poster:d.poster_path || '', date:d.release_date || '', runtime:d.runtime || 0, overview:(d.overview || '').slice(0, 420),
     g:(d.genres || []).map(x => x.name), cast:(d.credits?.cast || []).slice(0, 15).map(c => c.name), dir:[...new Set((d.credits?.crew || []).filter(c => c.job === 'Director').map(c => c.name))] };
 }
-async function lookup(m) {
+async function lookup(m, light) {
   const yr = r => parseInt((r.release_date || '').slice(0, 4), 10);
   const best = rs => { if (!rs?.length) return null; const exact = rs.filter(r => norm(r.title) === norm(m.name) || norm(r.original_title) === norm(m.name)); const pool = exact.length ? exact : rs;
     if (!m.year) return pool[0]; const near = pool.filter(r => Math.abs(yr(r) - m.year) <= 1); return near[0] || null; };
   let hit = m.year ? best((await tmdb('/search/movie', { query:m.name, primary_release_year:m.year })).results) : null;
   if (!hit) hit = best((await tmdb('/search/movie', { query:m.name })).results);
-  return hit ? details(hit.id) : { miss:true };
+  return hit ? (light ? { id:hit.id, poster:hit.poster_path || '', date:hit.release_date || '' } : details(hit.id)) : { miss:true };
 }
 let enriching = false;
 async function enrich(force = false) {
@@ -1838,7 +1841,7 @@ let graphT = null, graphDirty = false;
 async function setView(v) {
   if (v === 'arch' && !A.ready && !(await archLoad())) return;
   const was = S.view; if (was === v) return;
-  if (was === 'arch') { A.T = T; A.sel = null; if (A.focus) { for (const i of A.focus.list) A.flag[i] &= ~4; A.focus = null; } } else if (v === 'arch') { graphT = T; if (S.sel != null || S.focus) { S.sel = null; S.focus = null; graphDirty = true; } }
+  if (was === 'arch') { A.T = T; A.sel = null; A.gsel = null; A.vlist = null; if (A.focus) { for (const i of A.focus.list) A.flag[i] &= ~4; A.focus = null; } } else if (v === 'arch') { graphT = T; if (S.sel != null || S.focus) { S.sel = null; S.focus = null; graphDirty = true; } }
   S.view = v; const bars = v === 'bars', arch = v === 'arch'; document.body.classList.toggle('bars', bars); document.body.classList.toggle('arch', arch);
   $('#modebtn').textContent = bars ? 'Knowledge Graph Mode' : 'Bar Graph Mode'; $('#modebtn').setAttribute('aria-pressed', bars); $('#archbtn').setAttribute('aria-pressed', arch); $('#orgs').hidden = !bars;
   S.hover = null; $('#tip').style.display = 'none'; $('#search').value = ''; renderDetail(); renderTray();
@@ -1868,8 +1871,10 @@ addEventListener('pointerup', () => { if (barDrag) { barDragged = barDrag.moved;
 // per-film data lives in typed arrays; a uniform grid answers "what is under the pointer"; WebGL draws the dots.
 const A = { ready:false, loading:null, meta:null, N:0, n:0, np:0, parts:0, t:null, y:null, g:null, rt:null, vt:null, co:null, cf:null, dco:null, df:null, people:null,
   pos:null, col:null, size:null, flag:null, hubs:[], hubOf:[], grid:null, bp:null, bd:null, wmap:new Map(), best:new Map(), matchedN:0, matchedFor:null, relInfo:new Map(), relList:[],
-  offG:null, y0:0, y1:9999, yUser:false, ext:[9999, 0], show:'all', sel:null, focus:null, T:null, gl:null, posters:new Map(), top:[] };
+  offG:null, y0:0, y1:9999, yUser:false, ext:[9999, 0], show:'all', sel:null, focus:null, T:null, gl:null, posters:new Map(), top:[], rings:[], hdr:[], gsel:null, vlist:null };
 const A_STEP = 4.2, A_R = 2.5; // spacing between films and dot radius, in layout units
+const A_RS = A_STEP * 1.7725, A_GAP = A_RS * .9, A_SEAM = A_RS * 3, A_TAU = Math.PI * 2; // distance between neighbours in a ring (the same density as before), the gap between decades, the open channel at twelve o'clock where decade labels sit
+const A_CARD = 102, A_VCAP = 160000; // strip card pitch in pixels, and the most cards one strip holds (browsers cap how wide an element can be)
 function archScript(src) { return new Promise(res => { const sc = document.createElement('script'); sc.src = src;
   sc.onload = () => res((window.MG_ARCHIVE_PARTS || []).pop() || null); sc.onerror = () => res(null); document.head.appendChild(sc); }); }
 function archLoad() {
@@ -1887,18 +1892,14 @@ function archLoad() {
 }
 async function archMore(base, tiers) {
   for (let k = 1; k < tiers; k++) { await new Promise(r => setTimeout(r, 500)); const part = await archScript(base + k + '.js'); if (!part) break;
-    archAddPart(part); if (S.view === 'arch') { archMatch(); if (A.focus) archFocusPerson(A.focus.p, A.focus.role, false); else archStyle(); renderArchRail(); requestDraw(); } }
+    archAddPart(part); if (S.view === 'arch') { archMatch(); if (A.focus) archFocusPerson(A.focus.p, A.focus.role, false); else archStyle(); renderArchRail(); if (A.gsel != null) renderArchTray(); requestDraw(); } }
 }
 function archInit(m) {
   const N = A.N = m.total; A.meta = m;
   A.t = new Array(N); A.y = new Uint16Array(N); A.g = new Uint8Array(N); A.rt = new Uint8Array(N); A.vt = new Uint32Array(N);
   A.co = new Uint32Array(N + 1); A.cf = new Uint32Array(m.ctotal); A.dco = new Uint32Array(N + 1); A.df = new Uint32Array(m.dtotal || 0);
   A.people = new Array(m.ptotal); A.pos = new Float32Array(N * 2); A.col = new Uint8Array(N * 4); A.size = new Float32Array(N); A.flag = new Uint8Array(N);
-  A.gfill = new Uint32Array(m.genres.length); A.offG = new Uint8Array(m.genres.length);
-  // every genre is a disc sized for its final film count, so nothing moves when later parts arrive
-  const circles = m.gcount.map((c, gi) => ({ gi, r:A_STEP * Math.sqrt(c + 1) * 1.05 + 30 })).sort((a, b) => b.r - a.r); d3.packSiblings(circles);
-  A.hubs = circles.map(c => ({ gi:c.gi, name:m.genres[c.gi], x:c.x, y:c.y, R:A_STEP * Math.sqrt(m.gcount[c.gi] + 1) + 12, count:m.gcount[c.gi], color:genreColor(m.genres[c.gi]) }));
-  for (const h of A.hubs) A.hubOf[h.gi] = h;
+  A.offG = new Uint8Array(m.genres.length); A.hubs = []; A.hubOf = []; // discs and film positions come from archLayout, each time a part arrives
   A.rgb = m.genres.map(g => { const h = genreColor(g); return [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)); });
   archGL();
 }
@@ -1908,12 +1909,11 @@ function archAddPart(p) {
   let ci = A.co[n0], di = A.dco[n0], cj = 0, dj = 0;
   for (let k = 0; k < m; k++) { const i = n0 + k; A.t[i] = p.t[k];
     const yr = A.y[i] = yb + parseInt(p.y.slice(k * 2, k * 2 + 2), 16); if (yr < A.ext[0]) A.ext[0] = yr; if (yr > A.ext[1]) A.ext[1] = yr;
-    const gi = A.g[i] = p.g.charCodeAt(k) - 97; if (p.r) A.rt[i] = parseInt(p.r.slice(k * 2, k * 2 + 2), 16); if (p.vt) A.vt[i] = p.vt[k];
+    A.g[i] = p.g.charCodeAt(k) - 97; if (p.r) A.rt[i] = parseInt(p.r.slice(k * 2, k * 2 + 2), 16); if (p.vt) A.vt[i] = p.vt[k];
     for (let q = p.cn.charCodeAt(k) - 48; q > 0; q--) A.cf[ci++] = p.c[cj++]; A.co[i + 1] = ci;
-    if (p.dn) for (let q = p.dn.charCodeAt(k) - 48; q > 0; q--) A.df[di++] = p.d[dj++]; A.dco[i + 1] = di;
-    // within a genre, films spiral out from the centre in file order (best-known first, or oldest first)
-    const j = A.gfill[gi]++, h = A.hubOf[gi], r = A_STEP * Math.sqrt(j + .5), th = j * 2.399963229728653; A.pos[i * 2] = h.x + r * Math.cos(th); A.pos[i * 2 + 1] = h.y + r * Math.sin(th); }
+    if (p.dn) for (let q = p.dn.charCodeAt(k) - 48; q > 0; q--) A.df[di++] = p.d[dj++]; A.dco[i + 1] = di; }
   A.n = n0 + m; A.parts++; if (!A.yUser) [A.y0, A.y1] = A.ext;
+  archLayout();
   const invert = (off, flat) => { const P = A.np, end = off[A.n], cnt = new Uint32Array(P + 1); for (let k = 0; k < end; k++) cnt[flat[k] + 1]++; for (let q = 0; q < P; q++) cnt[q + 1] += cnt[q];
     const items = new Uint32Array(end), cur = cnt.slice(0, P); for (let i = 0; i < A.n; i++) for (let k = off[i]; k < off[i + 1]; k++) items[cur[flat[k]]++] = i; return { off:cnt, items }; };
   A.bp = invert(A.co, A.cf); A.bd = invert(A.dco, A.df); // person -> films, as cast and as director
@@ -1924,6 +1924,38 @@ function archAddPart(p) {
   const items = new Uint32Array(A.n), cur = start.slice(0, gw * gh); for (let i = 0; i < A.n; i++) items[cur[cell[i]]++] = i;
   A.grid = { x0:gx0, y0:gy0, cs, gw, gh, start, items };
   if (A.gl) { const gl = A.gl.gl; gl.bindBuffer(gl.ARRAY_BUFFER, A.gl.bpos); gl.bufferData(gl.ARRAY_BUFFER, A.pos, gl.STATIC_DRAW); }
+}
+function archLayout() { // every genre is a disc of concentric decade rings, oldest in the middle; inside a decade the films run clockwise from twelve o'clock in order of release
+  const M = A.meta, G = M.genres.length, n = A.n, yb = A.ext[0], ny = A.ext[1] - yb + 1, s = A_RS, done = n >= A.N;
+  // films bucketed by genre and release year, file order kept inside a year (the archive carries the year, not the day)
+  const start = new Uint32Array(G * ny + 1); for (let i = 0; i < n; i++) start[A.g[i] * ny + A.y[i] - yb + 1]++;
+  for (let b = 0; b < G * ny; b++) start[b + 1] += start[b];
+  const ord = new Uint32Array(n), cur = start.slice(0, G * ny); for (let i = 0; i < n; i++) ord[cur[A.g[i] * ny + A.y[i] - yb]++] = i;
+  A.ord = ord; A.ystart = start; A.yb = yb; A.ny = ny;
+  // ring geometry, measured from each disc's own centre: a decade is a band of sub-rings wide enough to hold its films at the usual spacing
+  const rings = [], outer = new Float64Array(G), seam = r => Math.min(A_SEAM, r * 1.4);
+  for (let gi = 0; gi < G; gi++) { const list = rings[gi] = []; let rin = s * .6;
+    for (let d0 = Math.floor(yb / 10) * 10; d0 <= A.ext[1]; d0 += 10) {
+      const base = start[gi * ny + Math.max(d0, yb) - yb], N = start[gi * ny + Math.min(d0 + 9, A.ext[1]) - yb + 1] - base; if (!N) continue;
+      const rr = [], cc = []; let cap = 0; while (cap < N) { const r = rin + (rr.length + .5) * s, c = Math.max(1, Math.floor((A_TAU * r - seam(r)) / s)); rr.push(r); cc.push(c); cap += c; }
+      const mm = [], k = rr.length; let acc = 0, prev = 0; for (let j = 0; j < k; j++) { acc += cc[j]; const upto = Math.round(N * acc / cap); mm.push(upto - prev); prev = upto; } // the decade's films shared out in proportion to each sub-ring's length
+      list.push({ dec:d0, n:N, base, r0:rin, r1:rin + k * s, rr, mm }); rin += k * s + A_GAP; }
+    outer[gi] = list.length ? list[list.length - 1].r1 : rin; }
+  A.rings = rings;
+  // discs are placed once, sized for the final film count, so they stay put while later parts of the archive arrive
+  const want = gi => (done ? outer[gi] : Math.max(outer[gi], Math.sqrt(M.gcount[gi] / Math.PI) * s + (rings[gi].length + 2) * (A_GAP + s * .5))) + 10;
+  if (!A.hubs.length || A.hubs.some(h => outer[h.gi] + 10 > h.Rp)) {
+    const circles = M.genres.map((g, gi) => { const R = want(gi); return { gi, R, r:R * 1.05 + 20 }; }).sort((a, b) => b.r - a.r); d3.packSiblings(circles);
+    A.hubs = circles.map(c => ({ gi:c.gi, name:M.genres[c.gi], x:c.x, y:c.y, R:c.R, Rp:c.R, count:M.gcount[c.gi], color:genreColor(M.genres[c.gi]) })); A.hubOf = []; for (const h of A.hubs) A.hubOf[h.gi] = h; }
+  else if (done) for (const h of A.hubs) h.R = outer[h.gi] + 10;
+  // positions: the decade's films are dealt out oldest first, so every sub-ring goes once round the clock in date order
+  const pos = A.pos; let nx = new Float64Array(64), cnt = new Uint32Array(64), a0 = new Float64Array(64);
+  for (let gi = 0; gi < G; gi++) { const h = A.hubOf[gi];
+    for (const R of rings[gi]) { const k = R.rr.length, rr = R.rr, mm = R.mm; if (k > nx.length) { nx = new Float64Array(k * 2); cnt = new Uint32Array(k * 2); a0 = new Float64Array(k * 2); }
+      for (let j = 0; j < k; j++) { cnt[j] = 0; nx[j] = mm[j] ? .5 / mm[j] : 2; a0[j] = seam(rr[j]) / (2 * rr[j]); }
+      for (let q = 0; q < R.n; q++) { let j = 0, f = nx[0]; for (let c = 1; c < k; c++) if (nx[c] < f) { f = nx[c]; j = c; }
+        const r = rr[j], a = a0[j] + f * (A_TAU - 2 * a0[j]), i = ord[R.base + q]; pos[i * 2] = h.x + r * Math.sin(a); pos[i * 2 + 1] = h.y - r * Math.cos(a);
+        nx[j] = ++cnt[j] < mm[j] ? (cnt[j] + .5) / mm[j] : 2; } } }
 }
 const archCast = i => A.cf.subarray(A.co[i], A.co[i + 1]), archDirs = i => A.df.subarray(A.dco[i], A.dco[i + 1]);
 const archFilms = (p, role) => { const B = role === 'd' ? A.bd : A.bp; return B.items.subarray(B.off[p], B.off[p + 1]); };
@@ -2000,10 +2032,18 @@ function drawArch() {
     ctx.globalAlpha = 1; }
   // overlay: genre rings and labels, the focused person's connections, titles when close in
   ctx.save(); ctx.translate(T.x, T.y); ctx.scale(k, k); ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-  for (const h of A.hubs) { ctx.globalAlpha = A.offG[h.gi] ? .25 : 1;
-    ctx.beginPath(); ctx.arc(h.x, h.y, h.R, 0, 6.2832); ctx.lineWidth = 1.2 / k; ctx.strokeStyle = h.color; ctx.stroke();
+  A.hdr = []; const hov = S.hover && S.hover.hub != null ? S.hover.hub : -1, dfs = 9.5 / k;
+  for (const h of A.hubs) { const dim = A.offG[h.gi] ? .25 : 1, act = h.gi === A.gsel; ctx.globalAlpha = dim;
+    ctx.beginPath(); ctx.arc(h.x, h.y, h.R, 0, 6.2832); ctx.lineWidth = (act ? 2.6 : 1.2) / k; ctx.strokeStyle = h.color; ctx.stroke();
+    // decade labels sit in the open channel at twelve o'clock, and appear once their ring is tall enough on screen to hold them
+    ctx.font = `500 ${dfs}px "Hanken Grotesk",system-ui,sans-serif`; ctx.lineWidth = 3.5 / k; ctx.strokeStyle = 'rgba(193,187,174,.95)'; ctx.fillStyle = '#17130D';
+    let lastY = Infinity; for (const R of A.rings[h.gi]) { const y = h.y - (R.r0 + R.r1) / 2; if ((R.r1 - R.r0) * k < 6.5 || (lastY - y) * k < 10) continue; lastY = y; if (h.x < x0 - 30 / k || h.x > x1 + 30 / k || y < y0 - 10 / k || y > y1 + 10 / k) continue;
+      ctx.globalAlpha = dim * (R.dec + 9 < A.y0 || R.dec > A.y1 ? .35 : 1); ctx.strokeText(R.dec + 's', h.x, y + dfs * .36); ctx.fillText(R.dec + 's', h.x, y + dfs * .36); }
+    ctx.globalAlpha = dim;
     const fs = Math.min(15, Math.max(10.5, h.R * k * .16)) / k; ctx.font = `700 ${fs}px "Hanken Grotesk",system-ui,sans-serif`; const ly = h.y - h.R - fs * .55;
-    ctx.lineWidth = 4 / k; ctx.strokeStyle = 'rgba(193,187,174,.95)'; ctx.strokeText(h.name, h.x, ly); ctx.fillStyle = '#17130D'; ctx.fillText(h.name, h.x, ly); }
+    ctx.lineWidth = 4 / k; ctx.strokeStyle = 'rgba(193,187,174,.95)'; ctx.strokeText(h.name, h.x, ly); ctx.fillStyle = '#17130D'; ctx.fillText(h.name, h.x, ly);
+    const tw = ctx.measureText(h.name).width; A.hdr.push({ gi:h.gi, x:T.x + h.x * k, y:T.y + ly * k, w:tw * k, fs:fs * k }); // where the header is on screen, so it can be clicked
+    if (act || hov === h.gi) { ctx.fillStyle = act ? '#F15A24' : '#17130D'; ctx.fillRect(h.x - tw / 2, ly + fs * .22, tw, (act ? 2 : 1.2) / k); } }
   ctx.globalAlpha = 1;
   if (A.focus) { const f = A.focus; ctx.strokeStyle = 'rgba(23,19,13,.5)'; ctx.lineWidth = 1 / k; ctx.beginPath();
     for (const i of f.list) { if (!archVisible(i)) continue; ctx.moveTo(f.x, f.y); ctx.lineTo(A.pos[i * 2], A.pos[i * 2 + 1]); } ctx.stroke();
@@ -2023,6 +2063,7 @@ function drawArch() {
 }
 function pickArch(ev) {
   const G = A.grid; if (!A.ready || !G) return null; const r = canvas.getBoundingClientRect(), [x, y] = T.invert([ev.clientX - r.left, ev.clientY - r.top]), rad = Math.max(A_R * 2, 7 / T.k);
+  const px = ev.clientX - r.left, py = ev.clientY - r.top; for (const b of A.hdr) if (Math.abs(px - b.x) <= b.w / 2 + 8 && py >= b.y - b.fs - 3 && py <= b.y + 7) return { arch:true, hub:b.gi }; // a genre header
   const cx0 = Math.max(0, Math.floor((x - rad - G.x0) / G.cs)), cx1 = Math.min(G.gw - 1, Math.floor((x + rad - G.x0) / G.cs)), cy0 = Math.max(0, Math.floor((y - rad - G.y0) / G.cs)), cy1 = Math.min(G.gh - 1, Math.floor((y + rad - G.y0) / G.cs));
   let best = -1, bd = rad * rad;
   for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) { const c = cy * G.gw + cx; for (let q = G.start[c]; q < G.start[c + 1]; q++) { const i = G.items[q], a = A.col[i * 4 + 3]; if (!a) continue;
@@ -2039,6 +2080,7 @@ function archSelect(i, center) { A.sel = i; renderArchDetail(); requestDraw();
   document.querySelectorAll('.acard').forEach(c => c.classList.toggle('sel', +c.dataset.ai === i));
   if (center && i != null) { if (!archVisible(i)) toast('That film is hidden by your filters.'); const f = frame(), k = Math.max(T.k, 7); go(d3.zoomIdentity.translate(f.x + f.w / 2 - k * A.pos[i * 2], f.y + f.h / 2 - k * A.pos[i * 2 + 1]).scale(k)); } }
 function archFocus(f, zoomTo = true) {
+  A.gsel = null; // a person's line-up and a genre's strip share the tray, one at a time
   if (A.focus) for (const i of A.focus.list) A.flag[i] &= ~4;
   A.focus = f; if (f) for (const i of f.list) A.flag[i] |= 4;
   archStyle(); renderArchTray(); requestDraw();
@@ -2047,12 +2089,47 @@ function archFocus(f, zoomTo = true) {
 function archFocusPerson(p, role = 'c', zoomTo = true) { const list = archFilms(p, role); if (!list.length) return;
   archFocus({ p, role, name:A.people[p], list, x:d3.mean(list, i => A.pos[i * 2]), y:d3.mean(list, i => A.pos[i * 2 + 1]) }, zoomTo); }
 function renderArchTray() {
-  const el = $('#tray'), f = A.focus; el.classList.toggle('open', !!f); document.body.classList.toggle('tray-on', !!f); if (!f) return; const list = Array.from(f.list).sort((a, b) => A.y[a] - A.y[b] || a - b);
+  const el = $('#tray'), f = A.focus, on = !!f || A.gsel != null; el.classList.toggle('open', on); document.body.classList.toggle('tray-on', on); A.vlist = null; if (!on) return; if (!f) return renderGenreTray();
+  const list = Array.from(f.list).sort((a, b) => A.y[a] - A.y[b] || a - b);
   const mine = list.filter(i => A.flag[i] & 1).length; $('#traytitle').textContent = (f.role === 'd' ? 'Directed by ' : 'With ') + f.name; $('#traycount').textContent = `${list.length} film${list.length === 1 ? '' : 's'}, ${mine} in your diary`;
-  $('#cards').innerHTML = list.map(i => { const w = A.wmap.get(i), x = w && metaOf(w), col = A.hubOf[A.g[i]].color;
-    return `<button class="card acard${w ? ' mine' : ''}${A.sel === i ? ' sel' : ''}${archVisible(i) ? '' : ' hid'}" data-ai="${i}" title="${esc(A.t[i])}${w ? ' (in your diary)' : ''}"><div class="pp" style="color:${col}">${hasPoster(x) ? `<img loading="lazy" src="${esc(thumbSrc(x))}" alt="">` : `<span>${esc(A.t[i])}</span>`}</div><b>${esc(A.t[i])}</b><small>${A.y[i]}${A.rt[i] ? `, ${archRating(i)}` : ''}</small></button>`; }).join('');
+  $('#cards').innerHTML = list.map(i => archCard(i)).join('');
   $('#cards').scrollLeft = 0;
 }
+function archGenre(gi) { // a genre header opens that whole group in the strip below; clicking it again closes the strip
+  if (A.gsel === gi) return archFocus(null);
+  if (A.focus) archFocus(null);
+  A.gsel = gi; renderArchTray(); requestDraw();
+  const h = A.hubOf[gi], f = frame(), k = Math.min(12, .94 * Math.min(f.w / (h.R * 2), (f.h - 40) / (h.R * 2)));
+  go(d3.zoomIdentity.translate(f.x + f.w / 2 - k * h.x, f.y + f.h / 2 + 16 - k * h.y).scale(k)); }
+const archHubTip = gi => { const h = A.hubOf[gi]; return `${esc(h.name)}<small>${h.count.toLocaleString()} film${h.count === 1 ? '' : 's'}. Click to ${A.gsel === gi ? 'close the strip below' : 'see them all in the strip below'}.</small>`; };
+// a genre's films in ring order (oldest first), narrowed to the release years showing; a slice of the layout's own list, so nothing is copied
+const archGenreList = gi => { const a = Math.min(A.ny, Math.max(0, A.y0 - A.yb)), b = Math.min(A.ny, Math.max(a, A.y1 - A.yb + 1)); return A.ord.subarray(A.ystart[gi * A.ny + a], A.ystart[gi * A.ny + b]); };
+function archCard(i, q) { const w = A.wmap.get(i), x = (w && metaOf(w)) || A.posters.get(i), col = A.hubOf[A.g[i]].color;
+  return `<button class="card acard${w ? ' mine' : ''}${A.sel === i ? ' sel' : ''}${archVisible(i) ? '' : ' hid'}" data-ai="${i}"${q == null ? '' : ` data-q="${q}" style="left:${q * A_CARD}px"`} title="${esc(A.t[i])}${w ? ' (in your diary)' : ''}"><div class="pp" style="color:${col}">${hasPoster(x) ? `<img loading="lazy" src="${esc(thumbSrc(x))}" alt="">` : `<span>${esc(A.t[i])}</span>`}</div><b>${esc(A.t[i])}</b><small>${A.y[i]}${A.rt[i] ? `, ${archRating(i)}` : ''}</small></button>`; }
+function renderGenreTray() { // a group can hold over a hundred thousand films, so only the cards in view exist at any moment
+  const h = A.hubOf[A.gsel], all = archGenreList(A.gsel), list = A.vlist = all.length > A_VCAP ? all.subarray(0, A_VCAP) : all, n = list.length; let mine = 0; for (let q = 0; q < all.length; q++) if (A.flag[all[q]] & 1) mine++;
+  $('#traytitle').textContent = h.name;
+  $('#traycount').textContent = `${all.length.toLocaleString()} film${all.length === 1 ? '' : 's'}, ${mine} in your diary` + (n < all.length ? `, first ${n.toLocaleString()} shown` : '') + (S.key || !n ? '' : '. Posters for films outside your diary need a TMDB key');
+  const box = $('#cards'); box.innerHTML = n ? `<div class="vspace" style="width:${n * A_CARD - 10}px"></div>` : '<span class="hint" style="margin:0">No films from this group fall in the release years showing.</span>'; box.scrollLeft = 0; paintGenreTray();
+}
+function paintGenreTray() {
+  const box = $('#cards'), sp = box.firstElementChild, list = A.vlist; if (!list || !sp || !sp.classList.contains('vspace')) return;
+  const n = list.length, from = Math.max(0, Math.floor(box.scrollLeft / A_CARD) - 6), to = Math.min(n, from + Math.ceil(box.clientWidth / A_CARD) + 12);
+  let lo = Infinity, hi = -1; for (const el of [...sp.children]) { const q = +el.dataset.q; if (q < from || q >= to) el.remove(); else { if (q < lo) lo = q; if (q > hi) hi = q; } }
+  let before = '', after = ''; for (let q = from; q < to; q++) { if (q < lo) before += archCard(list[q], q); else if (q > hi) after += archCard(list[q], q); }
+  if (before) sp.insertAdjacentHTML('afterbegin', before); if (after) sp.insertAdjacentHTML('beforeend', after);
+  archPosterFetch(from, to);
+}
+let vraf = 0; $('#cards').addEventListener('scroll', () => { if (A.vlist && !vraf) vraf = requestAnimationFrame(() => { vraf = 0; paintGenreTray(); }); }, { passive:true });
+addEventListener('resize', () => { if (A.vlist) paintGenreTray(); });
+// with a TMDB key saved, posters for the cards in view are looked up a few at a time once scrolling settles
+let apq = [], apBusy = 0, apTimer;
+function archPosterFetch(from, to) { if (!S.key) return; clearTimeout(apTimer); apTimer = setTimeout(() => { const list = A.vlist; if (!list) return; apq = [];
+  for (let q = from; q < to && q < list.length; q++) { const i = list[q]; if (!A.wmap.has(i) && !A.posters.has(i)) apq.push(i); } archPosterPump(); }, 350); }
+function archPosterPump() { while (apBusy < 4 && apq.length) { const i = apq.shift(); if (A.posters.has(i)) continue; A.posters.set(i, null); apBusy++;
+  lookup({ name:A.t[i], year:A.y[i] }, true).then(r => { if (!r || r.miss || !r.poster) return; A.posters.set(i, r);
+      const pp = document.querySelector(`.acard[data-ai="${i}"] .pp`); if (pp) pp.innerHTML = `<img src="${esc(thumbSrc(r))}" alt="">`; if (A.sel === i) renderArchDetail(); })
+    .catch(e => { if (e.auth) apq = []; else A.posters.delete(i); }).finally(() => { apBusy--; archPosterPump(); }); } }
 function renderArchDetail() {
   const el = $('#detail'), i = A.sel, on = i != null && A.ready; document.body.classList.toggle('detail-on', on); el.classList.toggle('open', on); if (!on) { el.innerHTML = ''; return; }
   const g = A.meta.genres[A.g[i]], col = A.hubOf[A.g[i]].color, w = A.wmap.get(i), x = (w && metaOf(w)) || A.posters.get(i), rel = A.relInfo.get(i), t = A.t[i], imdb = A.meta.link === 'imdb';
@@ -2079,7 +2156,7 @@ function renderArchRail() {
   $('#arel').innerHTML = A.relList.length ? A.relList.map(r => `<button class="sg" data-ai="${r.i}"><span>${esc(A.t[r.i])}<em>${r.role === 'd' ? 'directed by' : 'with'} ${esc(A.people[r.p])}, in ${r.c} of your films</em></span><small>${A.y[r.i]}</small></button>`).join('') : '<p class="hint" style="margin:0">Nothing yet. Suggestions appear once films in your diary match the archive.</p>';
   $('#acredit').textContent = [M.source, M.credit, M.note, M.dtotal ? '' : 'Directors are not in this data set.'].filter(Boolean).join(' ');
 }
-function archChanged() { archStyle(); renderArchRail(); if (A.focus) renderArchTray(); requestDraw(); }
+function archChanged() { archStyle(); renderArchRail(); if (A.focus || A.gsel != null) renderArchTray(); requestDraw(); }
 $('#ashow').addEventListener('click', ev => { const b = ev.target.closest('[data-show]'); if (!b) return; A.show = b.dataset.show; archChanged(); });
 let agTimer;
 $('#agenres').addEventListener('click', ev => { const b = ev.target.closest('[data-ag]'); if (!b) return; const gi = +b.dataset.ag; clearTimeout(agTimer);
@@ -2136,7 +2213,7 @@ addEventListener('resize', () => { resize(); });
   lbDir = (await store.get('lbDir')) || null; renderLb();
   if (document.fonts?.ready) document.fonts.ready.then(requestDraw);
   if (!(await store.get('onboarded'))) openOnboard();
-  window.__graph = { S, A, drawArch, csvRows, csvAddTags, addTags, select, applyCsv, genreModel, guessGenre, toMovies, get nodes() { return nodes; }, get links() { return links; } };
+  window.__graph = { S, A, drawArch, archGenre, archLayout, setView, csvRows, csvAddTags, addTags, select, applyCsv, genreModel, guessGenre, toMovies, get nodes() { return nodes; }, get links() { return links; } };
 })();
 })();
 </script>
