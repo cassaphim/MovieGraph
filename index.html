@@ -322,6 +322,7 @@ body.tray-on #zoomer{bottom:300px}
 </div>
 
 <div id="modebar">
+  <button class="btn" id="graphbtn" aria-pressed="true">Knowledge Graph Mode</button>
   <button class="btn" id="modebtn" aria-pressed="false">Bar Graph Mode</button>
   <button class="btn" id="archbtn" aria-pressed="false">Archival Mode</button>
   <div id="orgs" hidden><span>Organize by</span>
@@ -1787,7 +1788,7 @@ function layoutBars() {
   }
   B.units = Math.max(0, u - GAP); B.rows = rows; clampBars();
 }
-function barGeom() { const f = frame(), cell = CELL * B.z, top = f.y + TOPPAD, base = f.y + f.h - AXIS; return { f, cell, top, base, x0:f.x + PAD - B.sx, plotH:Math.max(60, base - top) }; }
+function barGeom() { const f = frame(), extra = Math.max(0, $('#modebar').offsetHeight - 36), cell = CELL * B.z, top = f.y + TOPPAD + extra, base = f.y + f.h - AXIS; return { f, cell, top, base, extra, x0:f.x + PAD - B.sx, plotH:Math.max(60, base - top) }; } // extra: the second row the mode bar takes when "Organize by" wraps under the buttons
 function clampBars() { const g = barGeom(); B.sx = Math.max(0, Math.min(B.sx, B.units * g.cell + PAD * 2 - g.f.w)); B.sy = Math.max(0, Math.min(B.sy, (B.rows + 1.2) * g.cell - g.plotH)); }
 function zoomBars(k, px) { const g = barGeom(), z = Math.max(.45, Math.min(4, B.z * k)); if (px == null) px = g.f.w / 2; else px -= g.f.x; const r = z / B.z; B.sx = (B.sx + px - PAD) * r - (px - PAD); B.sy *= r; B.z = z; clampBars(); requestDraw(); }
 function fitBars() { const f = frame(); B.z = Math.max(.45, Math.min(1.6, (f.w - PAD * 2) / Math.max(1, B.units * CELL))); B.sx = 0; B.sy = 0; clampBars(); requestDraw(); }
@@ -1821,7 +1822,7 @@ function drawBars() {
   }
   ctx.restore();
   // size key
-  ctx.textAlign = 'left'; ctx.font = '400 10.5px "Hanken Grotesk",system-ui,sans-serif'; let kx = f.x + PAD, ky = f.y + 68;
+  ctx.textAlign = 'left'; ctx.font = '400 10.5px "Hanken Grotesk",system-ui,sans-serif'; let kx = f.x + PAD, ky = f.y + 68 + g.extra;
   ctx.fillStyle = '#524B3D'; ctx.fillText('CIRCLE SIZE = MY RATING', kx, ky - 16);
   SIZES.forEach((r, i) => { ctx.beginPath(); ctx.arc(kx + r, ky, r, 0, 6.2832); ctx.fillStyle = '#17130D'; ctx.fill(); ctx.fillStyle = '#524B3D'; ctx.fillText((i + 1) + '★', kx + r * 2 + 4, ky + 3.5); kx += r * 2 + 30; });
 }
@@ -1843,7 +1844,7 @@ async function setView(v) {
   const was = S.view; if (was === v) return;
   if (was === 'arch') { A.T = T; A.sel = null; A.gsel = null; A.vlist = null; if (A.focus) { for (const i of A.focus.list) A.flag[i] &= ~4; A.focus = null; } } else if (v === 'arch') { graphT = T; if (S.sel != null || S.focus) { S.sel = null; S.focus = null; graphDirty = true; } }
   S.view = v; const bars = v === 'bars', arch = v === 'arch'; document.body.classList.toggle('bars', bars); document.body.classList.toggle('arch', arch);
-  $('#modebtn').textContent = bars ? 'Knowledge Graph Mode' : 'Bar Graph Mode'; $('#modebtn').setAttribute('aria-pressed', bars); $('#archbtn').setAttribute('aria-pressed', arch); $('#orgs').hidden = !bars;
+  $('#graphbtn').setAttribute('aria-pressed', !bars && !arch); $('#modebtn').setAttribute('aria-pressed', bars); $('#archbtn').setAttribute('aria-pressed', arch); $('#orgs').hidden = !bars;
   S.hover = null; $('#tip').style.display = 'none'; $('#search').value = ''; renderDetail(); renderTray();
   zoom.scaleExtent(arch ? [.02, 12] : [.12, 14]);
   if (was === 'arch' && graphT) go(graphT, false);
@@ -1852,8 +1853,9 @@ async function setView(v) {
   else { if (graphDirty) { graphDirty = false; rebuild(.3); } else { computeHi(); if (!reduced) sim.alpha(.15).restart(); } }
   requestDraw();
 }
-$('#modebtn').addEventListener('click', () => setView(S.view === 'bars' ? 'graph' : 'bars'));
-$('#archbtn').addEventListener('click', () => setView(S.view === 'arch' ? 'graph' : 'arch'));
+$('#graphbtn').addEventListener('click', () => setView('graph')); // one button per mode; the one in use is filled
+$('#modebtn').addEventListener('click', () => setView('bars'));
+$('#archbtn').addEventListener('click', () => setView('arch'));
 $('#orgs').addEventListener('click', ev => { const b = ev.target.closest('[data-org]'); if (!b) return; S.org = b.dataset.org; document.querySelectorAll('#orgs .chip').forEach(c => c.classList.toggle('on', c === b)); layoutBars(); fitBars(); if (S.org === 'year') { B.sx = Infinity; clampBars(); } requestDraw(); });
 canvas.addEventListener('wheel', ev => {
   if (S.view !== 'bars') return; ev.preventDefault();
