@@ -259,6 +259,12 @@ body.arch #tray label,body.arch #sort{display:none}
 .poster.mine{position:relative;box-shadow:0 0 16px 2px rgba(216,38,28,.2)}
 body.arch #tray header{margin-bottom:0}
 body.arch #cards{padding:18px 12px 4px;margin:0 -12px}
+#traydecs{display:flex;gap:3px;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+#traydecs::-webkit-scrollbar{display:none}
+#traydecs[hidden],body:not(.arch) #traydecs{display:none}
+#traydecs .chip{flex:none;font-size:11px;padding:3px 7px}
+body.arch #tray header strong{flex:none;white-space:nowrap}
+body.arch #traycount{flex:0 1000 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cards .vspace{position:relative;flex:none;height:196px}
 #cards .vspace .card{position:absolute;top:0}
 body.tray-on #zoomer{bottom:300px}
@@ -300,7 +306,7 @@ body.tray-on #zoomer{bottom:300px}
 <div id="top">
   <div class="brand">
     <button class="iconbtn" id="railbtn" title="Show or hide filters" aria-label="Show or hide filters">☰</button>
-    <h1>Movie Graph <small id="ver" title="Version 1.1">v1.1</small></h1>
+    <h1>Movie Graph <small id="ver" title="Version 1.2">v1.2</small></h1>
   </div>
   <div id="searchwrap">
     <input id="search" type="search" autocomplete="off" placeholder="Search an actor, film, tag or director" aria-label="Search an actor, film, tag or director">
@@ -377,6 +383,7 @@ body.tray-on #zoomer{bottom:300px}
 
 <div id="tray" aria-label="Lineup">
   <header>
+    <nav id="traydecs" aria-label="Jump to a decade" hidden></nav>
     <strong id="traytitle"></strong><span id="traycount"></span>
     <div class="spacer"></div>
     <label for="sort" style="color:var(--ink-2)">Line up by</label>
@@ -1405,7 +1412,7 @@ function lineup(f) {
 function renderTray() {
   if (S.view === 'arch') return renderArchTray();
   const el = $('#tray'), f = S.focus; el.classList.toggle('open', !!f); document.body.classList.toggle('tray-on', !!f); if (!f) return;
-  const list = lineup(f); $('#traytitle').textContent = phrase(f.dim, f.value); $('#traycount').textContent = `${list.length} film${list.length === 1 ? '' : 's'}`;
+  const list = lineup(f); $('#traycount').title = ''; $('#traytitle').textContent = phrase(f.dim, f.value); $('#traycount').textContent = `${list.length} film${list.length === 1 ? '' : 's'}`;
   $('#cards').innerHTML = list.map(m => { const x = metaOf(m), v = visible(m);
     return `<button class="card${S.sel === m.id ? ' sel' : ''}${v ? '' : ' hid'}" data-id="${m.id}" title="${esc(m.name)}${v ? '' : ' (hidden by filters)'}">
       <div class="pp" style="color:${genreColor(m.genre)}">${hasPoster(x) ? `<img loading="lazy" src="${esc(thumbSrc(x))}" alt="">` : `<span>${esc(m.name)}</span>`}</div>
@@ -2091,7 +2098,7 @@ function archFocus(f, zoomTo = true) {
 function archFocusPerson(p, role = 'c', zoomTo = true) { const list = archFilms(p, role); if (!list.length) return;
   archFocus({ p, role, name:A.people[p], list, x:d3.mean(list, i => A.pos[i * 2]), y:d3.mean(list, i => A.pos[i * 2 + 1]) }, zoomTo); }
 function renderArchTray() {
-  const el = $('#tray'), f = A.focus, on = !!f || A.gsel != null; el.classList.toggle('open', on); document.body.classList.toggle('tray-on', on); A.vlist = null; if (!on) return; if (!f) return renderGenreTray();
+  const el = $('#tray'), f = A.focus, on = !!f || A.gsel != null; el.classList.toggle('open', on); document.body.classList.toggle('tray-on', on); A.vlist = null; $('#traydecs').hidden = true; $('#traycount').title = ''; if (!on) return; if (!f) return renderGenreTray();
   const list = Array.from(f.list).sort((a, b) => A.y[a] - A.y[b] || a - b);
   const mine = list.filter(i => A.flag[i] & 1).length; $('#traytitle').textContent = (f.role === 'd' ? 'Directed by ' : 'With ') + f.name; $('#traycount').textContent = `${list.length} film${list.length === 1 ? '' : 's'}, ${mine} in your diary`;
   $('#cards').innerHTML = list.map(i => archCard(i)).join('');
@@ -2109,9 +2116,12 @@ const archGenreList = gi => { const a = Math.min(A.ny, Math.max(0, A.y0 - A.yb))
 function archCard(i, q) { const w = A.wmap.get(i), x = (w && metaOf(w)) || A.posters.get(i), col = A.hubOf[A.g[i]].color;
   return `<button class="card acard${w ? ' mine' : ''}${A.sel === i ? ' sel' : ''}${archVisible(i) ? '' : ' hid'}" data-ai="${i}"${q == null ? '' : ` data-q="${q}" style="left:${q * A_CARD}px"`} title="${esc(A.t[i])}${w ? ' (in your diary)' : ''}"><div class="pp" style="color:${col}">${hasPoster(x) ? `<img loading="lazy" src="${esc(thumbSrc(x))}" alt="">` : `<span>${esc(A.t[i])}</span>`}</div><b>${esc(A.t[i])}</b><small>${A.y[i]}${A.rt[i] ? `, ${archRating(i)}` : ''}</small></button>`; }
 function renderGenreTray() { // a group can hold over a hundred thousand films, so only the cards in view exist at any moment
-  const h = A.hubOf[A.gsel], all = archGenreList(A.gsel), list = A.vlist = all.length > A_VCAP ? all.subarray(0, A_VCAP) : all, n = list.length; let mine = 0; for (let q = 0; q < all.length; q++) if (A.flag[all[q]] & 1) mine++;
+  const h = A.hubOf[A.gsel], all = archGenreList(A.gsel), list = A.vlist = all.length > A_VCAP ? all.subarray(0, A_VCAP) : all, n = list.length; let mine = 0, last = -1; const decs = [];
+  for (let q = 0; q < all.length; q++) { const i = all[q], d = Math.floor(A.y[i] / 10) * 10; if (A.flag[i] & 1) mine++; if (d !== last) { decs.push({ dec:d, q, n:0 }); last = d; } decs[decs.length - 1].n++; } // the list runs oldest first, so each decade is one stretch of it
+  const bar = $('#traydecs'), shown = decs.filter(d => d.q < n); bar.hidden = shown.length < 2; A.vdec = null; A.vpin = null;
+  bar.innerHTML = shown.map(d => `<button class="chip" data-dec="${d.dec}" data-q="${d.q}" title="Jump to the ${d.dec}s: ${d.n.toLocaleString()} film${d.n === 1 ? '' : 's'}">${d.dec}s</button>`).join(''); bar.scrollLeft = 0;
   $('#traytitle').textContent = h.name;
-  $('#traycount').textContent = `${all.length.toLocaleString()} film${all.length === 1 ? '' : 's'}, ${mine} in your diary` + (n < all.length ? `, first ${n.toLocaleString()} shown` : '') + (S.key || !n ? '' : '. Posters for films outside your diary need a TMDB key');
+  $('#traycount').textContent = `${all.length.toLocaleString()} film${all.length === 1 ? '' : 's'}, ${mine} in your diary` + (n < all.length ? `, first ${n.toLocaleString()} shown` : '') + (S.key || !n ? '' : '. Posters for films outside your diary need a TMDB key'); $('#traycount').title = $('#traycount').textContent;
   const box = $('#cards'); box.innerHTML = n ? `<div class="vspace" style="width:${n * A_CARD - 10}px"></div>` : '<span class="hint" style="margin:0">No films from this group fall in the release years showing.</span>'; box.scrollLeft = 0; paintGenreTray();
 }
 function paintGenreTray() {
@@ -2120,8 +2130,14 @@ function paintGenreTray() {
   let lo = Infinity, hi = -1; for (const el of [...sp.children]) { const q = +el.dataset.q; if (q < from || q >= to) el.remove(); else { if (q < lo) lo = q; if (q > hi) hi = q; } }
   let before = '', after = ''; for (let q = from; q < to; q++) { if (q < lo) before += archCard(list[q], q); else if (q > hi) after += archCard(list[q], q); }
   if (before) sp.insertAdjacentHTML('afterbegin', before); if (after) sp.insertAdjacentHTML('beforeend', after);
+  const bar = $('#traydecs'); if (!bar.hidden) { // a decade just clicked stays marked until the strip is scrolled again, because the last decades can be too short to reach the left edge
+    const pin = A.vpin && Math.abs(box.scrollLeft - A.vpin.left) < 2 ? A.vpin.dec : null, dec = pin ?? Math.floor(A.y[list[Math.min(n - 1, Math.floor((box.scrollLeft + 6) / A_CARD))]] / 10) * 10;
+    if (dec !== A.vdec) { A.vdec = dec; for (const c of bar.children) { const on = +c.dataset.dec === dec, x = c.offsetLeft - bar.offsetLeft; c.classList.toggle('on', on); c.setAttribute('aria-current', on);
+      if (on) { if (x < bar.scrollLeft) bar.scrollLeft = x; else if (x + c.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = x + c.offsetWidth - bar.clientWidth; } } } }
   archPosterFetch(from, to);
 }
+$('#traydecs').addEventListener('click', ev => { const c = ev.target.closest('[data-dec]'), box = $('#cards'); if (!c || !A.vlist) return; // jump the strip to that decade's first film
+  box.scrollLeft = +c.dataset.q * A_CARD; A.vpin = { dec:+c.dataset.dec, left:box.scrollLeft }; A.vdec = null; paintGenreTray(); });
 let vraf = 0; $('#cards').addEventListener('scroll', () => { if (A.vlist && !vraf) vraf = requestAnimationFrame(() => { vraf = 0; paintGenreTray(); }); }, { passive:true });
 addEventListener('resize', () => { if (A.vlist) paintGenreTray(); });
 // with a TMDB key saved, posters for the cards in view are looked up a few at a time once scrolling settles
