@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#C1BBAE">
 <title>Movie Graph</title>
 <style>
 /* Hanken Grotesk, Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk). SIL Open Font License 1.1, see OFL.txt in this repository. */
@@ -165,9 +166,9 @@ canvas#graph{background:var(--ground)}
 .brand h1 small{font-size:.5em;font-weight:400;letter-spacing:.02em;color:var(--ink-2);margin-left:5px}
 #search{padding:0 20px}
 .iconbtn{border-radius:999px;background:var(--ink);color:var(--panel);border-color:var(--ink)}
-.iconbtn:hover{background:var(--pear);border-color:var(--pear);color:var(--ink)}
+@media (hover:hover){.iconbtn:hover{background:var(--pear);border-color:var(--pear);color:var(--ink)}}
 .btn{border-radius:999px;background:transparent;border-color:var(--line);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;padding:0 14px}
-.btn:hover{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+@media (hover:hover){.btn:hover{background:var(--ink);color:var(--panel);border-color:var(--ink)}}
 .btn.primary{background:var(--pear);border-color:var(--pear);color:var(--ink);font-weight:500}
 #status{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;padding:0 10px}
 #rail,#detail,#tray,#suggest,dialog{border-radius:0;border-color:var(--line)}
@@ -214,7 +215,8 @@ dialog p,dialog ol{font-size:15px;line-height:1.6}
 #modebar{position:fixed;top:66px;left:calc(var(--rail) + 24px);z-index:3;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:calc(100vw - var(--rail) - 400px);transition:left .2s ease}
 body.rail-off #modebar{left:12px}
 #modebar .btn{height:36px;background:rgba(238,233,222,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-color:transparent}
-#modebar .btn:hover,#modebar .btn[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+#modebar .btn[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+@media (hover:hover){#modebar .btn:hover{background:var(--ink);color:var(--panel)}}
 #orgs{display:flex;gap:5px;align-items:center;background:rgba(238,233,222,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:999px;padding:4px 6px 4px 16px;height:36px}
 #orgs[hidden]{display:none}
 #orgs span{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);margin-right:6px;white-space:nowrap}
@@ -242,7 +244,7 @@ body.arch .brand,body.arch #search,body.arch .databar,body.arch #modebar .btn{ba
 body.arch .brand,body.arch #search,body.arch .databar,body.arch #modebar .btn:not([aria-pressed=true]){background:var(--panel)}
 #archrail{display:none}
 body.arch #archrail{display:block}
-body.arch #rail>section:not(#archrail){display:none}
+body.arch #rail>section:not(#archrail):not(#mdata){display:none}
 #archrail h2{margin-top:18px}
 #acount{font-size:56px;font-weight:700;letter-spacing:-.03em;line-height:.95}
 #acount small{display:block;font-size:10.5px;font-weight:400;letter-spacing:.16em;text-transform:uppercase;margin-top:8px;color:var(--ink-2)}
@@ -331,13 +333,77 @@ body.tray-on #zoomer{bottom:300px}
 #onboard .dots i.on{background:var(--pear)}
 .guess{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin-left:8px}
 @media (min-width:821px){.datacol{flex:none}} /* the button group keeps its width; the search field is what gives way */
+.monly{display:none}
+#mdata [hidden]{display:none}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--brand-text);text-decoration:underline;text-underline-offset:3px}
+@media (hover:none){#tip{display:none!important}} /* no hover on touch screens, so no hover tip left behind after a tap */
+/* Narrower than the full top bar needs: only Insights stays up top; the data buttons and credits move into the menu. */
+@media (max-width:1100px){
+  .databar,body.arch .databar{padding:0;border:0;background:none;height:auto;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .databar .btn:not(#insbtn),#status,#credit,#onboardlink{display:none}
+  #insbtn{height:42px;padding:0 18px;background:var(--panel);border-color:var(--line)}
+  #insbtn[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+  .monly{display:block}
+  #modebar{max-width:calc(100vw - var(--rail) - 36px)}
+}
+/* Phones and small tablets: the top stacks (menu and name with Insights, then search, then the three modes), panels take the width, and a film opens as a sheet over everything. */
 @media (max-width:820px){
-  #modebar{left:12px!important;top:142px;flex-wrap:wrap}
-  #status,.brand h1 span{display:none}
-  #top{flex-wrap:wrap}
-  #rail,#detail,#insights{top:166px}
+  :root{--mbar:120px;--mtop:164px} /* where the mode buttons start and where the space under them starts; kept exact by layoutTop() */
+  .brand,#search,#insbtn{height:46px}
+  .brand h1 span{display:none}
+  #top{flex-wrap:wrap;gap:8px}
+  #top>.spacer{display:none}
+  .brand{order:1}
+  .datacol{order:2;margin-left:auto}
+  #searchwrap{order:3;flex:1 1 100%;max-width:none;min-width:0}
+  #modebar{left:12px!important;right:12px;top:var(--mbar);max-width:none;gap:6px;flex-wrap:wrap}
+  #modebar>.btn{flex:1 1 auto;padding:0 10px;letter-spacing:.1em}
+  .mw{display:none}
+  #orgs{flex:1 1 100%;overflow-x:auto;scrollbar-width:none}
+  #orgs .chip{flex:none;white-space:nowrap}
+  #search{text-overflow:ellipsis}
+  #toast{top:auto;bottom:20px;width:max-content;max-width:calc(100vw - 24px);border-radius:18px;text-align:center}
+  @media (max-width:350px){#modebar{gap:4px} #modebar>.btn{padding:0 6px;letter-spacing:.04em}}
+  #rail{top:var(--mtop);width:min(var(--rail),calc(100vw - 24px))}
+  #insights{top:var(--mtop);left:12px;width:auto}
+  #detail{top:12px;left:12px;width:auto;z-index:7}
+  #detail.open .close{position:fixed;top:22px;right:22px}
   #tray{left:12px!important;right:12px!important}
-  #detail,#insights{width:min(var(--drawer),calc(100vw - 24px))}
+  body.detail-on #zoomer,body.insights-on #zoomer,body.tray-on #zoomer{display:none}
+  #tray header{flex-wrap:wrap;row-gap:6px;position:relative;padding-right:44px;min-height:34px}
+  #trayclose{position:absolute;top:0;right:0}
+  #tray header strong{font-size:20px;order:1}
+  #traycount{order:2}
+  #tray header .spacer{order:3}
+  #trayclose{order:4}
+  #traydecs{order:5;flex:1 1 100%;margin-right:-44px}
+  #tray header label{order:6}
+  #sort{order:7}
+  #traynote{display:none}
+}
+/* A phone on its side, or a very small phone: the strip gets smaller posters so the graph keeps some room. stripPitch() in the script matches the 66px + 10px here. */
+@media (max-height:600px) and (pointer:coarse){
+  .card,.card .pp{width:66px}
+  .card .pp{height:99px;font-size:10px}
+  .card b{font-size:11px;-webkit-line-clamp:1;margin-top:4px}
+  #cards .vspace{height:134px}
+  #tray header strong{font-size:18px}
+  body.tray-on #zoomer{display:none}
+}
+/* Touch screens: no pull-to-refresh or rubber-banding behind the panels, no double-tap zoom, no grey flash or text selection when pressing a control. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media (pointer:coarse){
+  html,body{overscroll-behavior:none;touch-action:manipulation}
+  *{-webkit-tap-highlight-color:transparent}
+  .btn,.chip,.iconbtn,.card,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+}
+/* Fingers need bigger targets, and iOS zooms the whole page when a focused field's text is under 16px. */
+@media (max-width:820px),(pointer:coarse){
+  .chip{padding:6px 12px}
+  #traydecs .chip{padding:5px 9px}
+  .iconbtn{width:34px;height:34px}
+  input,select,textarea{font-size:16px!important}
+  .taginput{height:34px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -349,7 +415,7 @@ body.tray-on #zoomer{bottom:300px}
 <div id="top">
   <div class="brand">
     <button class="iconbtn" id="railbtn" title="Show or hide filters" aria-label="Show or hide filters">☰</button>
-    <h1>Movie Graph <small id="ver" title="Version 1.2">v1.2</small></h1>
+    <h1>Movie Graph <small id="ver" title="Version 1.3">v1.3</small></h1>
   </div>
   <div id="searchwrap">
     <input id="search" type="search" autocomplete="off" placeholder="Search an actor, film, tag or director" aria-label="Search an actor, film, tag or director">
@@ -372,15 +438,20 @@ body.tray-on #zoomer{bottom:300px}
 </div>
 
 <div id="modebar">
-  <button class="btn" id="graphbtn" aria-pressed="true">Knowledge Graph Mode</button>
-  <button class="btn" id="modebtn" aria-pressed="false">Bar Graph Mode</button>
-  <button class="btn" id="archbtn" aria-pressed="false">Archival Mode</button>
+  <button class="btn" id="graphbtn" aria-pressed="true">Knowledge Graph<span class="mw"> Mode</span></button>
+  <button class="btn" id="modebtn" aria-pressed="false">Bar Graph<span class="mw"> Mode</span></button>
+  <button class="btn" id="archbtn" aria-pressed="false">Archival<span class="mw"> Mode</span></button>
   <div id="orgs" hidden><span>Organize by</span>
     <button class="chip on" data-org="year">Chronological</button><button class="chip" data-org="alpha">A to Z</button><button class="chip" data-org="rating">My rating</button>
   </div>
 </div>
 
 <aside id="rail" aria-label="Filters">
+  <section id="mdata" class="monly"><!-- on narrow screens the data buttons and credits move here from the top bar -->
+    <h2>Your diary</h2>
+    <div class="chips"><button class="chip" data-proxy="#load">Load CSV</button><button class="chip" data-proxy="#lbbtn">Link Letterboxd account</button><button class="chip" data-proxy="#lbrefresh" id="mlbrefresh" hidden>Refresh account</button><button class="chip" data-proxy="#tmdbbtn">Posters and cast</button><button class="chip" data-proxy="#refresh" id="mrefresh" hidden>Refresh CSV</button></div>
+    <p class="hint">Designed by Letterboxd user, PurrfectPear. <button class="linkbtn" data-proxy="#onboardlink">Instructions and onboarding</button></p>
+  </section>
   <section id="archrail">
     <div id="acount"></div>
     <h2>Show</h2>
@@ -1347,10 +1418,11 @@ function draw() {
   }
 }
 function resize() { dpr = window.devicePixelRatio || 1; W = innerWidth; H = innerHeight; canvas.width = W * dpr; canvas.height = H * dpr; $('#archgl').width = W * dpr; $('#archgl').height = H * dpr; if (S.view === 'bars') clampBars(); requestDraw(); }
+const compact = () => innerWidth <= 820, coarse = matchMedia('(pointer:coarse)'), shortScreen = matchMedia('(max-height:600px) and (pointer:coarse)'); // the phone layout (same breakpoint as the styles), and whether the main pointer is a finger
 function frame() { // free area not covered by panels
-  const l = document.body.classList.contains('rail-off') || innerWidth < 820 ? 12 : 316, r = ($('#detail').classList.contains('open') || document.body.classList.contains('insights-on')) && innerWidth >= 820 ? 364 : 12;
-  const b = $('#tray').classList.contains('open') ? $('#tray').offsetHeight + 24 : 12;
-  return { x:l, y:66, w:Math.max(120, W - l - r), h:Math.max(120, H - 66 - b) };
+  const c = compact(), l = document.body.classList.contains('rail-off') || c ? 12 : 316, r = ($('#detail').classList.contains('open') || document.body.classList.contains('insights-on')) && !c ? 364 : 12;
+  const b = $('#tray').classList.contains('open') ? $('#tray').offsetHeight + 24 : 12, y = c || shortScreen.matches ? Math.round($('#modebar').getBoundingClientRect().bottom) + 8 : 66; // on a phone the mode buttons are part of the stacked top, so the free area starts under them
+  return { x:l, y, w:Math.max(120, W - l - r), h:Math.max(120, H - y - b) };
 }
 const zoom = d3.zoom().filter(ev => S.view !== 'bars' && (!ev.ctrlKey || ev.type === 'wheel') && !ev.button).scaleExtent([.12, 14]).on('zoom', e => { T = e.transform; requestDraw(); });
 function go(t, animate = true) { const s = d3.select(canvas); (animate && !reduced ? s.transition().duration(450) : s).call(zoom.transform, t); }
@@ -1374,7 +1446,7 @@ function pick(ev) {
   let best = null, bd = Infinity;
   for (const n of nodes) {
     const dx = x - n.x, dy = y - n.y; let hit, d = dx * dx + dy * dy;
-    if (n.pw) hit = Math.abs(dx) <= n.pw / 2 && Math.abs(dy) <= n.pw * .75; else { const rr = n.r + 4 / T.k; hit = d <= rr * rr; }
+    if (n.pw) hit = Math.abs(dx) <= n.pw / 2 && Math.abs(dy) <= n.pw * .75; else { const rr = n.r + (coarse.matches ? 12 : 4) / T.k; hit = d <= rr * rr; }
     if (hit && d < bd) { bd = d; best = n; }
   }
   return best;
@@ -1637,7 +1709,7 @@ function renderLb() {
   $('#lbfolder').textContent = lbDir ? 'Change folder' : 'Choose folder'; $('#lbfoldernote').textContent = lbDir ? `Linked to “${lbDir.name}”` : '';
   $('#lbsync').disabled = !lbDir || lbBusy;
   if (!canLinkFolder) { $('#lbsynchead').textContent = 'Export and import.'; $('#lbsynctext').innerHTML = `This browser cannot watch a folder, so it takes two clicks: <a href="${LB_EXPORT}" target="_blank" rel="noopener">download your export from Letterboxd</a>, then choose the zip it saved.`; }
-  $('#lbrefresh').hidden = !lbDir; $('#lbrefresh').disabled = lbBusy; $('#lbrefresh').textContent = lbBusy ? 'Refreshing…' : 'Refresh Account';
+  $('#mlbrefresh').hidden = !lbDir; $('#lbrefresh').hidden = !lbDir; $('#lbrefresh').disabled = lbBusy; $('#lbrefresh').textContent = lbBusy ? 'Refreshing…' : 'Refresh Account';
 }
 async function lbAllowed() { try { return await lbDir.queryPermission({ mode:'read' }) === 'granted' || await lbDir.requestPermission({ mode:'read' }) === 'granted'; } catch (e) { return false; } }
 async function lbSync() {
@@ -1939,7 +2011,8 @@ function insViz(v) { const col = v.genre ? genreColor(v.genre) : '';
   if (v.t === 'stack') return `<span class="istack">${v.parts.map(([g, n]) => `<i style="flex:${n};background:${genreColor(g)}" title="${esc(g)}: ${n}"></i>`).join('')}</span>`;
   return ''; }
 function renderInsights() {
-  if (!INS.open) return; if (INS.dirty || !INS.data) { INS.data = buildInsights(S.movies, metaOf, m => lbOf(m)?.avg ?? null, { south:insSouth() }); INS.dirty = false; }
+  if (!INS.open) return; const fresh = INS.dirty || !INS.data; if (fresh) { INS.data = buildInsights(S.movies, metaOf, m => lbOf(m)?.avg ?? null, { south:insSouth() }); INS.dirty = false; }
+  if (!fresh && $('#insbody').childElementCount) return markInsight(); // nothing changed: leave the list, and its scroll position, as they are
   const D = INS.data, all = D.items;
   const card = (o, big) => { const i = all.indexOf(o), n = o.ids ? o.ids.length : 0;
     const inner = (o.tier ? `<span class="it ${o.tier}" title="${o.tier === 'clear' ? 'Very unlikely to be chance, even after allowing for every similar comparison that was checked.' : 'Stands out, but treat it as a lead. A diary with no real patterns would still show about one of these.'}">${o.tier === 'clear' ? 'Clear pattern' : 'Early signal'}</span>` : '')
@@ -1959,7 +2032,7 @@ function renderInsights() {
 function markInsight() { const on = S.focus && S.focus.dim === 'pick' && S.pick ? S.pick.id : null, D = INS.data; if (!D) return; for (const el of document.querySelectorAll('#insbody [data-ins]')) { const hit = D.items[+el.dataset.ins].id === on; el.classList.toggle('on', hit); el.setAttribute('aria-pressed', hit); } }
 function showInsight(o) { // gathers the films behind an insight around one hub and lines them up below; a second click lets them go
   if (S.focus && S.focus.dim === 'pick' && S.pick && S.pick.id === o.id) return setFocus(null);
-  if (S.view === 'arch') setView('graph');
+  if (S.view === 'arch') setView('graph'); if (compact()) toggleInsights(false);
   S.pick = { id:o.id, label:o.label, ids:new Set(o.ids) }; if (S.sel != null) select(null); setFocus({ dim:'pick', value:o.label, id:'pick:' + o.label }); }
 function toggleInsights(on = !INS.open) { INS.open = on; $('#insights').classList.toggle('open', on); document.body.classList.toggle('insights-on', on); $('#insbtn').setAttribute('aria-pressed', on); if (on) renderInsights(); if (S.view === 'bars') { clampBars(); requestDraw(); } }
 $('#insbtn').addEventListener('click', () => toggleInsights());
@@ -2050,7 +2123,7 @@ function layoutBars() {
   }
   B.units = Math.max(0, u - GAP); B.rows = rows; clampBars();
 }
-function barGeom() { const f = frame(), extra = Math.max(0, $('#modebar').offsetHeight - 36), cell = CELL * B.z, top = f.y + TOPPAD + extra, base = f.y + f.h - AXIS; return { f, cell, top, base, extra, x0:f.x + PAD - B.sx, plotH:Math.max(60, base - top) }; } // extra: the second row the mode bar takes when "Organize by" wraps under the buttons
+function barGeom() { const f = frame(), extra = compact() ? -36 : Math.max(0, $('#modebar').offsetHeight - 36), cell = CELL * B.z, top = f.y + TOPPAD + extra, base = f.y + f.h - AXIS; return { f, cell, top, base, extra, x0:f.x + PAD - B.sx, plotH:Math.max(60, base - top) }; } // extra: the second row the mode bar takes when "Organize by" wraps under the buttons
 function clampBars() { const g = barGeom(); B.sx = Math.max(0, Math.min(B.sx, B.units * g.cell + PAD * 2 - g.f.w)); B.sy = Math.max(0, Math.min(B.sy, (B.rows + 1.2) * g.cell - g.plotH)); }
 function zoomBars(k, px) { const g = barGeom(), z = Math.max(.45, Math.min(4, B.z * k)); if (px == null) px = g.f.w / 2; else px -= g.f.x; const r = z / B.z; B.sx = (B.sx + px - PAD) * r - (px - PAD); B.sy *= r; B.z = z; clampBars(); requestDraw(); }
 function fitBars() { const f = frame(); B.z = Math.max(.45, Math.min(1.6, (f.w - PAD * 2) / Math.max(1, B.units * CELL))); B.sx = 0; B.sy = 0; clampBars(); requestDraw(); }
@@ -2091,7 +2164,7 @@ function drawBars() {
 function pickBar(ev) {
   const r = canvas.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, g = barGeom();
   if (y > g.base || y < g.top - 14) return null; let best = null, bd = Infinity;
-  for (const it of B.items) { if (it.x == null) continue; const dx = x - it.x, dy = y - it.y, d = dx * dx + dy * dy, rr = Math.max(it.r + 2, g.cell * .45); if (d <= rr * rr && d < bd) { bd = d; best = it; } }
+  for (const it of B.items) { if (it.x == null) continue; const dx = x - it.x, dy = y - it.y, d = dx * dx + dy * dy, rr = Math.max(it.r + (coarse.matches ? 9 : 2), g.cell * .45); if (d <= rr * rr && d < bd) { bd = d; best = it; } }
   return best;
 }
 function ratingTip(m) {
@@ -2125,10 +2198,14 @@ canvas.addEventListener('wheel', ev => {
   const dx = ev.shiftKey && !ev.deltaX ? ev.deltaY : ev.deltaX, dy = ev.shiftKey && !ev.deltaX ? 0 : ev.deltaY;
   B.sx += dx; B.sy -= dy; clampBars(); requestDraw();
 }, { passive:false });
-let barDrag = null;
-canvas.addEventListener('pointerdown', ev => { if (S.view === 'bars' && !ev.button) barDrag = { x:ev.clientX, y:ev.clientY, sx:B.sx, sy:B.sy, moved:false }; });
-addEventListener('pointermove', ev => { if (!barDrag) return; const dx = ev.clientX - barDrag.x, dy = ev.clientY - barDrag.y; if (!barDrag.moved && Math.hypot(dx, dy) < 5) return; barDrag.moved = true; B.sx = barDrag.sx - dx; B.sy = barDrag.sy + dy; clampBars(); requestDraw(); });
-addEventListener('pointerup', () => { if (barDrag) { barDragged = barDrag.moved; barDrag = null; setTimeout(() => barDragged = false, 0); } });
+let barDrag = null, barPinch = 0; const barPts = new Map();
+canvas.addEventListener('pointerdown', ev => { if (S.view !== 'bars' || ev.button) return; barPts.set(ev.pointerId, { x:ev.clientX, y:ev.clientY });
+  if (barPts.size === 1) barDrag = { x:ev.clientX, y:ev.clientY, sx:B.sx, sy:B.sy, moved:false }; else { const [a, b] = [...barPts.values()]; barDrag = null; barPinch = Math.hypot(a.x - b.x, a.y - b.y); barDragged = true; } });
+addEventListener('pointermove', ev => { if (barPts.has(ev.pointerId)) barPts.set(ev.pointerId, { x:ev.clientX, y:ev.clientY });
+  if (barPts.size >= 2 && barPinch) { const [a, b] = [...barPts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (d > 0) { zoomBars(d / barPinch, (a.x + b.x) / 2); barPinch = d; } return; }
+  if (!barDrag) return; const dx = ev.clientX - barDrag.x, dy = ev.clientY - barDrag.y; if (!barDrag.moved && Math.hypot(dx, dy) < 5) return; barDrag.moved = true; B.sx = barDrag.sx - dx; B.sy = barDrag.sy + dy; clampBars(); requestDraw(); });
+const barUp = ev => { barPts.delete(ev.pointerId); if (barPts.size < 2 && barPinch) { barPinch = 0; setTimeout(() => barDragged = false, 0); } if (barDrag) { barDragged = barDrag.moved; barDrag = null; setTimeout(() => barDragged = false, 0); } };
+addEventListener('pointerup', barUp); addEventListener('pointercancel', barUp);
 
 /* ---------- archival mode: every film in the archive, laid out by formula and drawn on the GPU ---------- */
 // The archive arrives in parts (best-known films first). Positions come from a formula, so nothing is simulated;
@@ -2138,7 +2215,7 @@ const A = { ready:false, loading:null, meta:null, N:0, n:0, np:0, parts:0, t:nul
   offG:null, y0:0, y1:9999, yUser:false, ext:[9999, 0], show:'all', sel:null, focus:null, T:null, gl:null, posters:new Map(), top:[], rings:[], hdr:[], gsel:null, vlist:null };
 const A_STEP = 4.2, A_R = 2.5; // spacing between films and dot radius, in layout units
 const A_RS = A_STEP * 1.7725, A_GAP = A_RS * .9, A_SEAM = A_RS * 3, A_TAU = Math.PI * 2; // distance between neighbours in a ring (the same density as before), the gap between decades, the open channel at twelve o'clock where decade labels sit
-const A_CARD = 102, A_VCAP = 160000; // strip card pitch in pixels, and the most cards one strip holds (browsers cap how wide an element can be)
+const A_VCAP = 160000, stripPitch = () => shortScreen.matches ? 76 : 102; let A_CARD = stripPitch(); // strip card pitch in pixels, and the most cards one strip holds (browsers cap how wide an element can be)
 function archScript(src) { return new Promise(res => { const sc = document.createElement('script'); sc.src = src;
   sc.onload = () => res((window.MG_ARCHIVE_PARTS || []).pop() || null); sc.onerror = () => res(null); document.head.appendChild(sc); }); }
 function archLoad() {
@@ -2326,8 +2403,8 @@ function drawArch() {
   ctx.restore();
 }
 function pickArch(ev) {
-  const G = A.grid; if (!A.ready || !G) return null; const r = canvas.getBoundingClientRect(), [x, y] = T.invert([ev.clientX - r.left, ev.clientY - r.top]), rad = Math.max(A_R * 2, 7 / T.k);
-  const px = ev.clientX - r.left, py = ev.clientY - r.top; for (const b of A.hdr) if (Math.abs(px - b.x) <= b.w / 2 + 8 && py >= b.y - b.fs - 3 && py <= b.y + 7) return { arch:true, hub:b.gi }; // a genre header
+  const G = A.grid; if (!A.ready || !G) return null; const r = canvas.getBoundingClientRect(), [x, y] = T.invert([ev.clientX - r.left, ev.clientY - r.top]), fat = coarse.matches ? 10 : 0, rad = Math.max(A_R * 2, (7 + fat) / T.k);
+  const px = ev.clientX - r.left, py = ev.clientY - r.top; for (const b of A.hdr) if (Math.abs(px - b.x) <= b.w / 2 + 8 + fat && py >= b.y - b.fs - 3 - fat && py <= b.y + 7 + fat) return { arch:true, hub:b.gi }; // a genre header
   const cx0 = Math.max(0, Math.floor((x - rad - G.x0) / G.cs)), cx1 = Math.min(G.gw - 1, Math.floor((x + rad - G.x0) / G.cs)), cy0 = Math.max(0, Math.floor((y - rad - G.y0) / G.cs)), cy1 = Math.min(G.gh - 1, Math.floor((y + rad - G.y0) / G.cs));
   let best = -1, bd = rad * rad;
   for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) { const c = cy * G.gw + cx; for (let q = G.start[c]; q < G.start[c + 1]; q++) { const i = G.items[q], a = A.col[i * 4 + 3]; if (!a) continue;
@@ -2394,7 +2471,8 @@ function paintGenreTray() {
 $('#traydecs').addEventListener('click', ev => { const c = ev.target.closest('[data-dec]'), box = $('#cards'); if (!c || !A.vlist) return; // jump the strip to that decade's first film
   box.scrollLeft = +c.dataset.q * A_CARD; A.vpin = { dec:+c.dataset.dec, left:box.scrollLeft }; A.vdec = null; paintGenreTray(); });
 let vraf = 0; $('#cards').addEventListener('scroll', () => { if (A.vlist && !vraf) vraf = requestAnimationFrame(() => { vraf = 0; paintGenreTray(); }); }, { passive:true });
-addEventListener('resize', () => { if (A.vlist) paintGenreTray(); });
+addEventListener('resize', () => { const p = stripPitch(); if (p === A_CARD) { if (A.vlist) paintGenreTray(); return; } // turning a phone changes the card size: redraw the strip at the same film
+  const box = $('#cards'), q = box.scrollLeft / A_CARD; A_CARD = p; if (A.vlist && A.gsel != null && !A.focus) { renderGenreTray(); box.scrollLeft = q * A_CARD; paintGenreTray(); } });
 // with a TMDB key saved, posters for the cards in view are looked up a few at a time once scrolling settles
 let apq = [], apBusy = 0, apTimer;
 function archPosterFetch(from, to) { if (!S.key) return; clearTimeout(apTimer); apTimer = setTimeout(() => { const list = A.vlist; if (!list) return; apq = [];
@@ -2475,8 +2553,13 @@ $('#onboardlink').addEventListener('click', openOnboard);
 
 /* ---------- boot ---------- */
 addEventListener('resize', () => { resize(); });
+function layoutTop() { const st = document.documentElement.style; if (!compact()) { st.removeProperty('--mbar'); st.removeProperty('--mtop'); return; } // the stacked top varies in height (wrapping, the bar graph's "Organize by" row), so the panels below are placed from its measured size
+  const mbar = Math.round($('#top').getBoundingClientRect().bottom) + 8; st.setProperty('--mbar', mbar + 'px'); st.setProperty('--mtop', mbar + $('#modebar').offsetHeight + 8 + 'px'); if (S.view === 'bars') clampBars(); requestDraw(); }
+new ResizeObserver(layoutTop).observe($('#top')); new ResizeObserver(layoutTop).observe($('#modebar')); addEventListener('resize', layoutTop);
+$('#mrefresh').hidden = !window.showOpenFilePicker;
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-proxy]'); if (!b) return; if (compact()) document.body.classList.add('rail-off'); $(b.dataset.proxy).click(); });
 (async () => {
-  if (innerWidth < 820) document.body.classList.add('rail-off');
+  if (compact() || shortScreen.matches) document.body.classList.add('rail-off');
   resize();
   const [text, name, time, cache, key, handle] = await Promise.all(['csvText', 'csvName', 'csvTime', 'tmdbCache', 'tmdbKey', 'csvHandle'].map(store.get));
   genreMemo = (await store.get('genreMemo')) || {};
