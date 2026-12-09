@@ -259,12 +259,54 @@ body.arch #tray label,body.arch #sort{display:none}
 .poster.mine{position:relative;box-shadow:0 0 16px 2px rgba(216,38,28,.2)}
 body.arch #tray header{margin-bottom:0}
 body.arch #cards{padding:18px 12px 4px;margin:0 -12px}
+/* insights panel: frosted glass in the film panel's slot; the film panel (z-index 4) slides over it */
+#insights{position:fixed;top:112px;right:12px;bottom:12px;width:var(--drawer);z-index:3;border-radius:14px;background:rgba(248,246,240,.2);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);border:1px solid rgba(248,246,240,.5);overflow:auto;padding:16px 18px 18px;transform:translateX(calc(100% + 20px));visibility:hidden;transition:transform .25s ease,visibility 0s .25s}
+#insights.open{transform:none;visibility:visible;transition:transform .25s ease}
+body.insights-on #tray{right:calc(var(--drawer) + 24px)}
+body.insights-on #zoomer{right:calc(var(--drawer) + 24px)}
+.databar .btn[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+#insights header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:6px}
+#insights h2{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.05;margin:0}
+#inssub,#insights h3,.ins .it,.ins .ig{font-size:10.5px;font-weight:400;letter-spacing:.14em;text-transform:uppercase}
+#inssub{color:var(--ink-2);margin:7px 0 0}
+#insights h3{color:var(--ink-2);margin:22px 0 9px}
+.ins{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid rgba(23,19,13,.18);border-radius:0;padding:13px 0 15px;color:var(--ink);font:inherit}
+button.ins{cursor:pointer}
+.ins .it{display:flex;align-items:center;gap:7px;margin-bottom:8px;font-size:10px}
+.ins .it::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ink)}
+.ins .it.early::before{background:transparent;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.ins .ih{display:block;font-size:16px;font-weight:700;letter-spacing:-.01em;line-height:1.24}
+.ins.big .ih{font-size:20px;letter-spacing:-.015em;line-height:1.18}
+.ins .ib{display:block;font-size:12.5px;line-height:1.45;margin-top:6px;color:rgba(23,19,13,.8)}
+.ins .ig{display:block;margin-top:10px;color:var(--brand-text);font-size:10px}
+.ins .ig .un,.ins.on .ig .go{display:none}
+.ins.on .ig .un{display:inline}
+button.ins:hover .ig .go{text-decoration:underline;text-underline-offset:3px}
+.ins.on{border-top-color:var(--ink);box-shadow:inset 0 2px 0 var(--ink)}
+.ibars{display:flex;align-items:flex-end;gap:3px;height:34px;margin:12px 0 19px}
+.ibars.thin{gap:1.5px}
+.ibars i{flex:1;min-width:0;background:rgba(23,19,13,.26);border-radius:1.5px 1.5px 0 0;position:relative}
+.ibars i.hi{background:var(--ink)}
+.ibars i[data-l]::after{content:attr(data-l);position:absolute;left:50%;top:calc(100% + 3px);transform:translateX(-50%);font-size:8.5px;font-style:normal;letter-spacing:.04em;color:var(--ink-2);white-space:nowrap}
+.ipair{display:grid;gap:6px;margin-top:12px}
+.ipair>span{display:grid;grid-template-columns:92px 1fr 34px;align-items:center;gap:8px;font-size:11px}
+.ipair em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ipair u{display:block;height:6px;border-radius:3px;background:rgba(23,19,13,.14);position:relative;overflow:hidden;text-decoration:none}
+.ipair u b{position:absolute;left:0;top:0;bottom:0;background:var(--ink);border-radius:3px}
+.ipair>span>b{font-weight:500;text-align:right}
+.istack{display:flex;gap:1px;height:8px;border-radius:4px;overflow:hidden;margin-top:12px}
+.istack i{min-width:2px}
+.inote{font-size:12px;line-height:1.5;color:rgba(23,19,13,.72);margin:12px 0 0}
+.inote.foot{margin-top:22px;padding-top:13px;border-top:1px solid rgba(23,19,13,.18)}
 #traydecs{display:flex;gap:3px;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;padding:2px 0}
 #traydecs::-webkit-scrollbar{display:none}
 #traydecs[hidden],body:not(.arch) #traydecs{display:none}
 #traydecs .chip{flex:none;font-size:11px;padding:3px 7px}
 body.arch #tray header strong{flex:none;white-space:nowrap}
-body.arch #traycount{flex:0 1000 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.arch #traycount{flex:none;white-space:nowrap}
+#traynote{flex:0 1000 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#traynote:empty{display:none}
+#tray header .iconbtn{flex:none}
 #cards .vspace{position:relative;flex:none;height:196px}
 #cards .vspace .card{position:absolute;top:0}
 body.tray-on #zoomer{bottom:300px}
@@ -288,13 +330,14 @@ body.tray-on #zoomer{bottom:300px}
 #onboard .dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
 #onboard .dots i.on{background:var(--pear)}
 .guess{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin-left:8px}
+@media (min-width:821px){.datacol{flex:none}} /* the button group keeps its width; the search field is what gives way */
 @media (max-width:820px){
   #modebar{left:12px!important;top:142px;flex-wrap:wrap}
   #status,.brand h1 span{display:none}
   #top{flex-wrap:wrap}
-  #rail,#detail{top:166px}
+  #rail,#detail,#insights{top:166px}
   #tray{left:12px!important;right:12px!important}
-  #detail{width:min(var(--drawer),calc(100vw - 24px))}
+  #detail,#insights{width:min(var(--drawer),calc(100vw - 24px))}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -321,6 +364,7 @@ body.tray-on #zoomer{bottom:300px}
     <button class="btn" id="lbbtn" title="Import your diary straight from a Letterboxd export">Link Letterboxd Account</button>
     <button class="btn" id="lbrefresh" title="Get a fresh export from Letterboxd and import it" hidden>Refresh Account</button>
     <button class="btn" id="tmdbbtn">Posters and cast</button>
+    <button class="btn" id="insbtn" aria-pressed="false" title="Patterns found in your diary">Insights</button>
   </div>
   <div id="credit">Designed by Letterboxd user, PurrfectPear</div>
   <button id="onboardlink">Instructions and Onboarding</button>
@@ -379,12 +423,16 @@ body.tray-on #zoomer{bottom:300px}
   </section>
 </aside>
 
+<aside id="insights" aria-label="Insights">
+  <header><div><h2>Insights</h2><p id="inssub"></p></div><button class="iconbtn" id="insclose" aria-label="Close insights">✕</button></header>
+  <div id="insbody"></div>
+</aside>
 <aside id="detail" aria-label="Film details"></aside>
 
 <div id="tray" aria-label="Lineup">
   <header>
-    <nav id="traydecs" aria-label="Jump to a decade" hidden></nav>
     <strong id="traytitle"></strong><span id="traycount"></span>
+    <nav id="traydecs" aria-label="Jump to a decade" hidden></nav><span id="traynote"></span>
     <div class="spacer"></div>
     <label for="sort" style="color:var(--ink-2)">Line up by</label>
     <select id="sort"><option value="release">release date</option><option value="watched">date watched</option><option value="rating">my rating</option></select>
@@ -1070,8 +1118,9 @@ const DIMS = {
   genre:{label:'Genre'}, tag:{label:'Tags', color:'#524B3D', min:true}, year:{label:'Release year', color:'#17130D'},
   decade:{label:'Decade', color:'#17130D'}, rating:{label:'My rating', color:'#A8360C'},
   actor:{label:'Actors', color:'#8A2A5E', min:true, meta:true}, director:{label:'Directors', color:'#0E6F6B', min:true, meta:true},
+  pick:{label:'Insight', color:'#17130D', hidden:true}, // the films behind the insight that is showing; never offered under "Connect films by"
 };
-const phrase = (dim, v) => ({genre:`${v} films`, tag:`Tagged “${v}”`, year:`Released in ${v}`, decade:`From the ${v}`, rating:`Rated ${v}`, actor:`With ${v}`, director:`Directed by ${v}`}[dim]);
+const phrase = (dim, v) => ({genre:`${v} films`, tag:`Tagged “${v}”`, year:`Released in ${v}`, decade:`From the ${v}`, rating:`Rated ${v}`, actor:`With ${v}`, director:`Directed by ${v}`, pick:v}[dim]);
 
 /* ---------- state ---------- */
 const S = { movies:[], meta:{}, key:'', csvName:SEED_NAME, handle:null, csvTime:null,
@@ -1162,10 +1211,12 @@ function valuesOf(m, dim) {
     case 'rating': return m.rating != null ? [m.rating + '★'] : [];
     case 'actor': return metaOf(m)?.cast || [];
     case 'director': return metaOf(m)?.dir || [];
+    case 'pick': return S.pick && S.pick.ids.has(m.id) ? [S.pick.label] : [];
   }
   return [];
 }
 function index() {
+  INS.dirty = true; clearTimeout(INS.timer); if (INS.open) INS.timer = setTimeout(renderInsights, 150); // the diary or its cast data changed, so the insights are worked out again
   tagCounts = new Map(); genreCounts = new Map(); people = new Map();
   let lo = Infinity, hi = -Infinity;
   for (const m of S.movies) {
@@ -1297,7 +1348,7 @@ function draw() {
 }
 function resize() { dpr = window.devicePixelRatio || 1; W = innerWidth; H = innerHeight; canvas.width = W * dpr; canvas.height = H * dpr; $('#archgl').width = W * dpr; $('#archgl').height = H * dpr; if (S.view === 'bars') clampBars(); requestDraw(); }
 function frame() { // free area not covered by panels
-  const l = document.body.classList.contains('rail-off') || innerWidth < 820 ? 12 : 316, r = $('#detail').classList.contains('open') && innerWidth >= 820 ? 364 : 12;
+  const l = document.body.classList.contains('rail-off') || innerWidth < 820 ? 12 : 316, r = ($('#detail').classList.contains('open') || document.body.classList.contains('insights-on')) && innerWidth >= 820 ? 364 : 12;
   const b = $('#tray').classList.contains('open') ? $('#tray').offsetHeight + 24 : 12;
   return { x:l, y:66, w:Math.max(120, W - l - r), h:Math.max(120, H - 66 - b) };
 }
@@ -1364,6 +1415,7 @@ function setFocus(f, zoomTo = true) {
   if (needs) rebuild(.5); else { computeHi(); requestDraw(); }
   renderTray();
   if (f && zoomTo && S.view !== 'bars') setTimeout(() => { const h = nodeById(f.id); if (h) fitSet([h, ...h.movies]); }, needs ? 500 : 0);
+  markInsight();
 }
 const fmtDate = s => { if (!s) return ''; const d = new Date(s + (s.length === 10 ? 'T12:00:00' : '')); return isNaN(d) ? s : d.toLocaleDateString(undefined, { year:'numeric', month:'long', day:'numeric' }); };
 const stars = r => r == null ? 'Not rated' : `${r} of 5`;
@@ -1412,7 +1464,7 @@ function lineup(f) {
 function renderTray() {
   if (S.view === 'arch') return renderArchTray();
   const el = $('#tray'), f = S.focus; el.classList.toggle('open', !!f); document.body.classList.toggle('tray-on', !!f); if (!f) return;
-  const list = lineup(f); $('#traycount').title = ''; $('#traytitle').textContent = phrase(f.dim, f.value); $('#traycount').textContent = `${list.length} film${list.length === 1 ? '' : 's'}`;
+  const list = lineup(f); $('#traynote').textContent = ''; $('#traytitle').textContent = phrase(f.dim, f.value); $('#traycount').textContent = `${list.length} film${list.length === 1 ? '' : 's'}`;
   $('#cards').innerHTML = list.map(m => { const x = metaOf(m), v = visible(m);
     return `<button class="card${S.sel === m.id ? ' sel' : ''}${v ? '' : ' hid'}" data-id="${m.id}" title="${esc(m.name)}${v ? '' : ' (hidden by filters)'}">
       <div class="pp" style="color:${genreColor(m.genre)}">${hasPoster(x) ? `<img loading="lazy" src="${esc(thumbSrc(x))}" alt="">` : `<span>${esc(m.name)}</span>`}</div>
@@ -1426,7 +1478,7 @@ $('#trayclose').addEventListener('click', () => S.view === 'arch' ? archFocus(nu
 /* ---------- rail ---------- */
 function renderCount(n) { $('#count').innerHTML = n === S.movies.length ? `${n} <small>films</small>` : `${n} <small>of ${S.movies.length} films showing</small>`; }
 function renderDims() {
-  $('#dims').innerHTML = Object.entries(DIMS).map(([k, d]) => `<button class="chip${S.dims.has(k) ? ' on' : ''}" data-dim="${k}" aria-pressed="${S.dims.has(k)}" ${d.meta && !hasMeta() ? 'disabled title="Needs cast data. Use Posters and cast first."' : ''}><i style="background:${d.color || 'conic-gradient(#C2261F,#E0AE00,#0E8F8A,#2B5BD7,#C2261F)'}"></i>${d.label}</button>`).join('');
+  $('#dims').innerHTML = Object.entries(DIMS).filter(([, d]) => !d.hidden).map(([k, d]) => `<button class="chip${S.dims.has(k) ? ' on' : ''}" data-dim="${k}" aria-pressed="${S.dims.has(k)}" ${d.meta && !hasMeta() ? 'disabled title="Needs cast data. Use Posters and cast first."' : ''}><i style="background:${d.color || 'conic-gradient(#C2261F,#E0AE00,#0E8F8A,#2B5BD7,#C2261F)'}"></i>${d.label}</button>`).join('');
   $('#minhub').value = S.minHub; $('#minval').textContent = S.minHub + '+ films';
 }
 function renderGenres() {
@@ -1512,7 +1564,7 @@ async function applyCsv(text, name, announce = true) {
   for (const m of S.movies) if (m.genre && !m.guessed) genreMemo[m.key] = m.genre; // keep genres you set when a later file has none
   for (const m of movies) { if (m.genre) genreMemo[m.key] = m.genre; else if (genreMemo[m.key]) m.genre = genreMemo[m.key]; }
   store.set('genreMemo', genreMemo);
-  S.movies = movies; S.csvName = name || S.csvName; const guessedN = assignGenres(); index();
+  S.movies = movies; S.csvName = name || S.csvName; if (S.focus && S.focus.dim === 'pick') S.focus = null; S.pick = null; const guessedN = assignGenres(); index();
   if (atFull) [S.y0, S.y1] = yearExtent;
   for (const t of [...S.tagInc, ...S.tagExc]) if (!tagCounts.has(t)) { S.tagInc.delete(t); S.tagExc.delete(t); }
   for (const g of [...S.genresOff]) if (!genreCounts.has(g)) S.genresOff.delete(g);
@@ -1710,6 +1762,209 @@ document.addEventListener('keydown', async ev => {
 });
 document.addEventListener('focusout', ev => { if (!(ev.target.closest && ev.target.closest('[data-tagin]')) || tagRender) return;
   setTimeout(() => { if (S.tagEdit && !tagRender && !(document.activeElement && document.activeElement.closest('[data-tagin]'))) setTagEdit(null); }, 0); });
+
+/* ---------- insights: patterns found in the diary by counting and standard statistical tests. No language model is involved. ---------- */
+const I_MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], I_MON = I_MONTH.map(s => s.slice(0, 3)), I_DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+// --- the statistics ---
+function lgam(x) { const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 1.208650973866179e-3, -5.395239384953e-6]; let y = x, t = x + 5.5, s = 1.000000000190015; t -= (x + .5) * Math.log(t); for (const v of c) s += v / ++y; return -t + Math.log(2.5066282746310005 * s / x); } // log of the gamma function
+const lchoose = (n, k) => lgam(n + 1) - lgam(k + 1) - lgam(n - k + 1);
+function hyperTail(k, N, K, n) { let p = 0; const den = lchoose(N, n); for (let i = Math.max(k, n - (N - K), 0); i <= Math.min(K, n); i++) p += Math.exp(lchoose(K, i) + lchoose(N - K, n - i) - den); return Math.min(1, p); } // the chance of k or more marked films in a slice of n, when K of all N films are marked (Fisher's exact test, one side)
+function binomTail(k, n, p) { if (k <= 0) return 1; let s = 0; const lp = Math.log(p), lq = Math.log(1 - p); for (let i = k; i <= n; i++) s += Math.exp(lchoose(n, i) + i * lp + (n - i) * lq); return Math.min(1, s); } // the chance of k or more out of n at rate p
+function betacf(a, b, x) { const tiny = 1e-30; let c = 1, d = 1 - (a + b) * x / (a + 1); if (Math.abs(d) < tiny) d = tiny; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++) { const m2 = 2 * m; let aa = m * (b - m) * x / ((a + m2 - 1) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < tiny) d = tiny; c = 1 + aa / c; if (Math.abs(c) < tiny) c = tiny; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (a + b + m) * x / ((a + m2) * (a + m2 + 1)); d = 1 + aa * d; if (Math.abs(d) < tiny) d = tiny; c = 1 + aa / c; if (Math.abs(c) < tiny) c = tiny; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-13) break; }
+  return h; }
+function betai(a, b, x) { if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; } // regularised incomplete beta function, which gives Student's t
+const tP = (t, df) => df > 0 && isFinite(t) ? betai(df / 2, .5, df / (df + t * t)) : 1; // two-sided p-value for t
+const iMean = a => a.reduce((s, v) => s + v, 0) / a.length, iVar = (a, m = iMean(a)) => a.length > 1 ? a.reduce((s, v) => s + (v - m) ** 2, 0) / (a.length - 1) : 0;
+const iMedian = a => { const s = [...a].sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+function welch(a, b) { const ma = iMean(a), mb = iMean(b), va = iVar(a, ma) / a.length, vb = iVar(b, mb) / b.length, se = Math.sqrt(va + vb); if (!se) return { d:ma - mb, ma, mb, p:ma === mb ? 1 : 0 }; // difference between two averages, without assuming equal spread
+  return { d:ma - mb, ma, mb, p:tP((ma - mb) / se, (va + vb) ** 2 / (va * va / (a.length - 1) + vb * vb / (b.length - 1))) }; }
+function tOne(a) { const m = iMean(a), se = Math.sqrt(iVar(a, m) / a.length); return { d:m, p:se ? tP(m / se, a.length - 1) : m ? 0 : 1 }; } // is the average different from zero
+function bhAdjust(ps) { const idx = ps.map((p, i) => i).sort((a, b) => ps[a] - ps[b]), q = new Array(ps.length); let min = 1; for (let r = idx.length - 1; r >= 0; r--) { min = Math.min(min, ps[idx[r]] * idx.length / (r + 1)); q[idx[r]] = min; } return q; } // Benjamini-Hochberg: corrects for having made many comparisons at once
+// After that correction a pattern is "clear" at a false-discovery rate of one in a hundred, "early" at one in five, and dropped otherwise.
+// A question asked once, with nothing to correct for, uses one in a hundred and one in twenty.
+const tierOf = q => q <= .01 ? 'clear' : q <= .2 ? 'early' : null, tier1 = p => p <= .01 ? 'clear' : p <= .05 ? 'early' : null;
+// Shuffle test for ratings: how often does a random group of the same size sit as far from the rest as this one does? Ratings are lumpy (half stars, piles at the ends),
+// which fools the usual t-test in exactly the far tail these decisions are made in, so the ratings themselves are shuffled instead. The random numbers are seeded, so the answer never changes between runs.
+function makeRnd(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function shuffleP(vals, total, sum, n, idx, rnd, fallback) { const N = vals.length, small = n <= N - n, m = small ? n : N - n, target = Math.abs(sum - n * total / N) - 1e-9, cap = Math.max(2000, Math.floor(2e7 / m)); let hits = 0, done = 0;
+  for (const stage of [200, 2000, 10000, 50000]) { const upto = Math.min(stage, cap);
+    for (; done < upto; done++) { let s = 0; for (let i = 0; i < m; i++) { const j = i + Math.floor(rnd() * (N - i)), t = idx[i]; idx[i] = idx[j]; idx[j] = t; s += vals[idx[i]]; } if (Math.abs((small ? s : total - s) - n * total / N) >= target) hits++; }
+    const p = (hits + 1) / (done + 1); if (upto === cap || p > (stage === 200 ? .25 : stage === 2000 ? .02 : .002)) break; }
+  return hits >= 10 ? (hits + 1) / (done + 1) : m > 400 ? fallback : Math.max(fallback, (hits + 1) / (done + 1)); } // too rare to count by shuffling: take the more cautious of the count and the t-test (for big groups the t-test alone, where it is reliable)
+function insDate(s) { const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s || ''); let d; if (m) d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3])); else { const t = Date.parse(s || ''); if (isNaN(t)) return null; const l = new Date(t); d = new Date(Date.UTC(l.getFullYear(), l.getMonth(), l.getDate())); }
+  return isNaN(d) ? null : { t:d.getTime(), y:d.getUTCFullYear(), mo:d.getUTCMonth(), dow:d.getUTCDay(), day:Math.round(d.getTime() / 864e5) }; }
+const iPct = x => Math.round(x * 100) + '%', iStar = x => (Math.round(x * 10) / 10).toFixed(1) + '★', iRate = r => (Number.isInteger(r) ? r : r.toFixed(1)) + '★', iNum = n => n.toLocaleString('en-US'), iFilms = n => `${iNum(n)} film${n === 1 ? '' : 's'}`;
+const iList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1], iHm = min => `${Math.floor(min / 60)} h ${Math.round(min % 60)} min`;
+const iDay = t => new Date(t).toLocaleDateString(undefined, { month:'long', day:'numeric', year:'numeric', timeZone:'UTC' });
+
+// --- the detectors: each asks one fixed question of the diary and reports only what the numbers support ---
+function buildInsights(movies, getMeta, getAvg, opt = {}) {
+  const N = movies.length, items = [], add = o => items.push(o);
+  const rows = movies.map(m => ({ m, g:m.genre || 'Unsorted', r:m.rating, y:m.year, d:insDate(m.watched), x:getMeta(m) || null, avg:(v => v == null || !isFinite(+v) ? null : +v)(getAvg(m)) }));
+  const gl = g => g.toLowerCase(), genreSet = new Set(rows.map(r => gl(r.g)));
+  const by = (list, key) => { const mp = new Map(); for (const r of list) { const k = key(r); if (k == null) continue; let a = mp.get(k); if (!a) mp.set(k, a = []); a.push(r); } return mp; };
+  const genres = [...by(rows, r => r.g)].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+  const tagMap = new Map(); for (const r of rows) for (const t of new Set(r.m.tags)) { if (genreSet.has(t)) continue; let a = tagMap.get(t); if (!a) tagMap.set(t, a = []); a.push(r); } // tags that only repeat a genre name are left to the genre
+  const tags = [...tagMap].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+  const dated = rows.filter(r => r.d).sort((a, b) => a.d.t - b.d.t), Nd = dated.length, rated = rows.filter(r => r.r != null), Nr = rated.length;
+  const first = Nd ? dated[0].d : null, last = Nd ? dated[Nd - 1].d : null, span = Nd ? (last.y * 12 + last.mo) - (first.y * 12 + first.mo) + 1 : 0;
+
+  // WHEN. Does a genre or tag bunch up in one stretch of the year? Every three-month window is tried, and the correction above accounts for that.
+  if (Nd >= 60 && span >= 12) {
+    const perMonth = Array(12).fill(0); for (const r of dated) perMonth[r.d.mo]++;
+    const groups = [...genres.filter(([, l]) => l.length >= 15).map(([g, l]) => ({ kind:'genre', name:g, list:l.filter(r => r.d) })), ...tags.filter(([, l]) => l.length >= 20).map(([t, l]) => ({ kind:'tag', name:t, list:l.filter(r => r.d) }))];
+    const ps = [], kinds = [], cands = [];
+    for (const G of groups) { const K = G.list.length, gm = Array(12).fill(0); for (const r of G.list) gm[r.d.mo]++; let best = null;
+      for (let s = 0; s < 12; s++) { const ms = [s, (s + 1) % 12, (s + 2) % 12], k = gm[ms[0]] + gm[ms[1]] + gm[ms[2]], n = perMonth[ms[0]] + perMonth[ms[1]] + perMonth[ms[2]]; if (n < 25 || Nd - n < 25) continue;
+        const p = hyperTail(k, Nd, K, n), pi = ps.push(p) - 1, pin = k / n, pout = (K - k) / (Nd - n); kinds.push(G.kind); if (k < 10 || pin - pout < .08 || pin < pout * 1.25) continue;
+        const hit = G.list.filter(r => ms.includes(r.d.mo)); if (span >= 24 && new Set(hit.map(r => r.d.y)).size < 2) continue; // one binge is not a season
+        if (!best || p < best.p) best = { G, ms, k, n, pin, pout, p, pi, hit, gm }; }
+      if (best) cands.push(best); }
+    const qs = new Array(ps.length); for (const kind of ['genre', 'tag']) { const ix = ps.map((_, i) => i).filter(i => kinds[i] === kind), q = bhAdjust(ix.map(i => ps[i])); ix.forEach((i, j) => { qs[i] = q[j]; }); }
+    const found = cands.map(c => ({ ...c, q:qs[c.pi], tier:tierOf(qs[c.pi]) })).filter(c => c.tier).sort((a, b) => a.p - b.p);
+    const seasonOf = s => { const nm = { 11:'winter', 2:'spring', 5:'summer', 8:'autumn' }[s]; return nm && opt.south ? { winter:'summer', summer:'winter', spring:'autumn', autumn:'spring' }[nm] : nm; };
+    for (const c of [...found.filter(c => c.G.kind === 'genre').slice(0, 2), ...found.filter(c => c.G.kind === 'tag').slice(0, 1)]) {
+      const { G, ms, k, n } = c, season = seasonOf(ms[0]), range = `${I_MONTH[ms[0]]} to ${I_MONTH[ms[2]]}`, when = season ? `in ${season}` : `from ${range}`, isG = G.kind === 'genre', what = isG ? gl(G.name) : `“${G.name}” films`;
+      add({ id:`season:${G.kind}:${G.name}`, sec:'when', tier:c.tier, p:c.p,
+        head:c.tier === 'clear' ? (isG && season ? `${G.name} is your ${season} genre.` : `Your ${what} peak${isG ? 's' : ''} ${when}.`) : `You lean toward ${what} ${when}.`,
+        body:`${k} of the ${n} films you watched ${season ? `in ${season} (${range})` : `from ${range}`} ${isG ? `were ${gl(G.name)}` : 'carry that tag'}: ${iPct(c.pin)}, against ${iPct(c.pout)} in the other months.`,
+        viz:{ t:'bars', v:c.gm.map((v, i) => perMonth[i] ? v / perMonth[i] : 0), l:I_MONTH.map(s => s[0]), hi:ms, genre:isG ? G.name : null }, ids:c.hit.map(r => r.m.id), label:`${G.name}, ${I_MON[ms[0]]} to ${I_MON[ms[2]]}` }); }
+  }
+  // WHEN. Is any day of the week over- or under-used, against an even one-in-seven spread?
+  if (Nd >= 40) { const wd = Array(7).fill(0); for (const r of dated) wd[r.d.dow]++;
+    const ps = wd.map(k => Math.min(1, 2 * Math.min(binomTail(k, Nd, 1 / 7), 1 - binomTail(k + 1, Nd, 1 / 7)))), qs = bhAdjust(ps), mx = Math.max(...wd), mn = Math.min(...wd), top = wd.indexOf(mx), lows = wd.map((v, i) => v === mn ? i : -1).filter(i => i >= 0);
+    const topTier = tierOf(qs[top]), lowTier = tierOf(qs[lows[0]]), useLow = !topTier && lowTier, day = useLow ? lows[0] : top, order = [1, 2, 3, 4, 5, 6, 0];
+    add({ id:'weekday', sec:'when', tier:topTier || lowTier, p:Math.min(ps[top], ps[lows[0]]), head:topTier ? `${I_DAY[top]} is your film day.` : lowTier ? `You rarely watch on a ${I_DAY[lows[0]]}.` : `${I_DAY[top]} is your most common film day.`,
+      body:`${mx} of ${Nd === N ? `your ${iNum(N)} films` : `the ${iNum(Nd)} films with a watch date`} (${iPct(mx / Nd)}) fell on a ${I_DAY[top]}. ${iList(lows.map(i => I_DAY[i]))} ${lows.length > 1 ? `are the quietest, with ${mn} each` : `is the quietest, with ${mn}`}.`,
+      viz:{ t:'bars', v:order.map(i => wd[i]), l:order.map(i => I_DAY[i][0]), hi:[order.indexOf(day)] }, ids:dated.filter(r => r.d.dow === day).map(r => r.m.id), label:`Watched on a ${I_DAY[day]}` }); }
+  // WHEN. How much, and when the most.
+  if (Nd >= 24 && span >= 3) { const ym = new Map(); for (const r of dated) { const k = r.d.y * 12 + r.d.mo; ym.set(k, (ym.get(k) || 0) + 1); }
+    const a = first.y * 12 + first.mo, series = Array.from({ length:span }, (_, i) => ym.get(a + i) || 0), bi = series.indexOf(Math.max(...series)), bk = a + bi, yrs = [...by(dated, r => r.d.y)].map(([y, l]) => [y, l.length]).sort((p, q) => p[0] - q[0]), topY = yrs.reduce((p, q) => q[1] > p[1] ? q : p);
+    add({ id:'volume', sec:'when', head:`You log about ${Math.round(Nd / span)} films a month.`, body:(yrs.length > 1 ? `${topY[0]} ${topY[0] === last.y ? 'is' : 'was'} your biggest year, with ${iNum(topY[1])}. ` : '') + `Your busiest month was ${I_MONTH[bk % 12]} ${Math.floor(bk / 12)}, with ${series[bi]}.`,
+      viz:{ t:'bars', v:series, l:series.map((_, i) => (a + i) % 12 === 0 ? '’' + String(Math.floor((a + i) / 12)).slice(2) : ''), hi:[bi], thin:true }, ids:dated.filter(r => r.d.y * 12 + r.d.mo === bk).map(r => r.m.id), label:`Watched in ${I_MONTH[bk % 12]} ${Math.floor(bk / 12)}` }); }
+  if (Nd >= 30) { let bi = 0, bn = 0; for (let i = 0, j = 0; i < Nd; i++) { while (dated[i].d.day - dated[j].d.day > 6) j++; if (i - j + 1 > bn) { bn = i - j + 1; bi = j; } } // the fullest seven days, and the longest run of days in a row
+    const wk = dated.slice(bi, bi + bn), days = [...new Set(dated.map(r => r.d.day))]; let run = 1, best = 1, end = days[0]; for (let i = 1; i < days.length; i++) { run = days[i] === days[i - 1] + 1 ? run + 1 : 1; if (run > best) { best = run; end = days[i]; } }
+    if (bn >= 5) add({ id:'binge', sec:'when', head:`Your biggest week held ${bn} films.`, body:`${iDay(wk[0].d.t)} to ${iDay(wk[bn - 1].d.t)}.` + (best >= 3 ? ` Your longest run is ${best} days in a row with a film, ending ${iDay(end * 864e5)}.` : ''), ids:wk.map(r => r.m.id), label:'Your biggest week' }); }
+
+  // RATE. The shape of the ratings.
+  const overall = Nr ? iMean(rated.map(r => r.r)) : null;
+  if (Nr >= 20) { const five = rated.filter(r => r.r === 5), low = rated.filter(r => r.r <= 1), hist = Array(11).fill(0); for (const r of rated) hist[Math.max(0, Math.min(10, Math.round(r.r * 2)))]++;
+    add({ id:'rating', sec:'rate', head:`Your average rating is ${iStar(overall)}.`, body:`You give five stars to ${iPct(five.length / Nr)} of what you rate (${iFilms(five.length)}) and one star or less to ${iPct(low.length / Nr)}. Your most common rating is ${iRate(hist.indexOf(Math.max(...hist)) / 2)}.`,
+      viz:{ t:'bars', v:hist, l:['0', '', '1', '', '2', '', '3', '', '4', '', '5'], hi:[10] }, ids:five.map(r => r.m.id), label:'Your five-star films' }); }
+  // RATE. Against the Letterboxd average, overall and genre by genre.
+  const pairs = rated.filter(r => r.avg != null);
+  if (pairs.length >= 30) { const t = tOne(pairs.map(r => r.r - r.avg)), mine = iMean(pairs.map(r => r.r)), theirs = iMean(pairs.map(r => r.avg)), above = pairs.filter(r => r.r > r.avg).length, tier = Math.abs(t.d) >= .15 ? tier1(t.p) : null;
+    add({ id:'lb', sec:'rate', tier, p:t.p, head:tier ? `You rate ${Math.abs(t.d).toFixed(1)}★ ${t.d < 0 ? 'below' : 'above'} Letterboxd on average.` : 'You and Letterboxd mostly agree.',
+      body:`Across the ${iFilms(pairs.length)} you have both rated, yours average ${iStar(mine)} and Letterboxd’s ${iStar(theirs)}. You sit above its average on ${iPct(above / pairs.length)} of them.`, viz:{ t:'pair', rows:[['You', mine / 5, iStar(mine)], ['Letterboxd', theirs / 5, iStar(theirs)]] } });
+    const gp = [...by(pairs, r => r.g)].filter(([, l]) => l.length >= 12).map(([g, l]) => ({ g, l, ...tOne(l.map(r => r.r - r.avg)) })), gq = bhAdjust(gp.map(o => o.p)); gp.forEach((o, i) => { o.tier = Math.abs(o.d) >= .3 ? tierOf(gq[i]) : null; });
+    for (const o of [gp.filter(o => o.tier && o.d > 0).sort((a, b) => b.d - a.d)[0], gp.filter(o => o.tier && o.d < 0).sort((a, b) => a.d - b.d)[0]]) if (o) { const m = iMean(o.l.map(r => r.r)), th = iMean(o.l.map(r => r.avg));
+      add({ id:`lbgenre:${o.g}`, sec:'rate', tier:o.tier, p:o.p, head:`You’re ${o.d > 0 ? 'kinder to' : 'tougher on'} ${gl(o.g)} than Letterboxd is.`, body:`${o.d > 0 ? '+' : '−'}${Math.abs(o.d).toFixed(1)}★ on average across ${iFilms(o.l.length)}.`,
+        viz:{ t:'pair', rows:[['You', m / 5, iStar(m)], ['Letterboxd', th / 5, iStar(th)]], genre:o.g }, ids:o.l.map(r => r.m.id), label:`${o.g}, you against Letterboxd` }); }
+    const gap = r => r.r - r.avg, name = r => `${r.m.name} (you ${iRate(r.r)}, Letterboxd ${r.avg.toFixed(1)}★)`, up = pairs.filter(r => gap(r) >= 1.5).sort((a, b) => gap(b) - gap(a)), down = pairs.filter(r => gap(r) <= -1.5).sort((a, b) => gap(a) - gap(b));
+    if (up.length >= 3) add({ id:'lbup', sec:'rate', head:`You rate ${iFilms(up.length)} far above Letterboxd.`, body:`The widest gaps: ${up.slice(0, 3).map(name).join('; ')}.`, ids:up.map(r => r.m.id), label:'Rated far above Letterboxd' });
+    if (down.length >= 3) add({ id:'lbdown', sec:'rate', head:`You rate ${iFilms(down.length)} far below Letterboxd.`, body:`The widest gaps: ${down.slice(0, 3).map(name).join('; ')}.`, ids:down.map(r => r.m.id), label:'Rated far below Letterboxd' }); }
+  // RATE. Which genres, release decades and tags score above or below everything else?
+  if (Nr >= 40) { const vals = Float64Array.from(rated, r => r.r), total = vals.reduce((s, v) => s + v, 0), idx = Int32Array.from(vals, (_, i) => i), rnd = makeRnd(0x2545F491);
+    const fam = (entries, minN) => { const out = entries.map(([name, l]) => [name, l.filter(r => r.r != null)]).filter(([, l]) => l.length >= minN && Nr - l.length >= minN).map(([name, l]) => { const set = new Set(l), mine = l.map(r => r.r), w = welch(mine, rated.filter(r => !set.has(r)).map(r => r.r)); return { name, l, ...w, p:shuffleP(vals, total, mine.reduce((s, v) => s + v, 0), mine.length, idx, rnd, w.p) }; });
+      return out; };
+    const pick = (list, dir) => list.filter(o => o.tier && o.d * dir > 0).sort((a, b) => a.p - b.p)[0], ext = (list, o, dir) => list.every(x => (x.ma - o.ma) * dir <= 1e-9);
+    const card = (o, kind, list, dir, text) => add({ id:`rate:${kind}:${o.name}`, sec:'rate', tier:o.tier, p:o.p, head:text(ext(list, o, dir)), body:`${iStar(o.ma)} on average across ${iFilms(o.l.length)}, against ${iStar(o.mb)} for everything else.`,
+      viz:{ t:'pair', rows:[[kind === 'decade' ? o.name + 's' : kind === 'tag' ? `“${o.name}”` : o.name, o.ma / 5, iStar(o.ma)], ['Everything else', o.mb / 5, iStar(o.mb)]], genre:kind === 'genre' ? o.name : null }, ids:o.l.map(r => r.m.id), label:kind === 'decade' ? `${o.name}s, your ratings` : `${o.name}, your ratings` });
+    const G = fam(genres, 20), D = fam([...by(rows.filter(r => r.y), r => Math.floor(r.y / 10) * 10)], 20), T = fam(tags.filter(([, l]) => l.length >= 20), 20), every = [...G, ...D, ...T], rq = bhAdjust(every.map(x => x.p)); every.forEach((x, i) => { x.tier = Math.abs(x.d) >= .3 ? tierOf(rq[i]) : null; }); let o;
+    if (o = pick(G, 1)) card(o, 'genre', G, 1, top => top ? `${o.name} gets your highest marks.` : `You rate ${gl(o.name)} above the rest.`);
+    if (o = pick(G, -1)) card(o, 'genre', G, -1, low => low ? `${o.name} gets your lowest marks.` : `You rate ${gl(o.name)} below the rest.`);
+    if (o = pick(D, 1)) card(o, 'decade', D, 1, top => top ? `Films from the ${o.name}s get your best ratings.` : `You rate films from the ${o.name}s above the rest.`);
+    if (o = pick(D, -1)) card(o, 'decade', D, -1, low => low ? `Films from the ${o.name}s get your lowest ratings.` : `You rate films from the ${o.name}s below the rest.`);
+    if (o = pick(T, 1)) card(o, 'tag', T, 1, () => `“${o.name}” films rate high with you.`);
+    if (o = pick(T, -1)) card(o, 'tag', T, -1, () => `“${o.name}” films rate low with you.`); }
+
+  // WHAT. The mix of genres, and whether it is shifting from year to year.
+  if (N >= 10 && genres.length > 1) { const [g0, l0] = genres[0]; add({ id:'mix', sec:'what', head:`${g0} makes up ${iPct(l0.length / N)} of your diary.`, body:`${iFilms(l0.length)}, ahead of ${iList(genres.slice(1, 3).map(([g, l]) => `${gl(g)} (${l.length})`))}.`, viz:{ t:'stack', parts:genres.map(([g, l]) => [g, l.length]) }, ids:l0.map(r => r.m.id), label:`${g0} in your diary` }); }
+  const yrs = [...by(dated, r => r.d.y)].filter(([, l]) => l.length >= 40).sort((a, b) => a[0] - b[0]);
+  if (yrs.length >= 2) { const [ya, la] = yrs[0], [yb, lb] = yrs[yrs.length - 1], T = la.length + lb.length, res = [];
+    for (const [g] of genres) { const ka = la.filter(r => r.g === g).length, kb = lb.filter(r => r.g === g).length; if (ka + kb < 12) continue; res.push({ g, ka, kb, sa:ka / la.length, sb:kb / lb.length, p:Math.min(1, 2 * Math.min(hyperTail(kb, T, ka + kb, lb.length), hyperTail(ka, T, ka + kb, la.length))) }); }
+    const q = bhAdjust(res.map(o => o.p)); res.forEach((o, i) => { o.tier = Math.abs(o.sb - o.sa) >= .1 ? tierOf(q[i]) : null; });
+    for (const o of [res.filter(o => o.tier && o.sb > o.sa).sort((a, b) => a.p - b.p)[0], res.filter(o => o.tier && o.sb < o.sa).sort((a, b) => a.p - b.p)[0]]) if (o)
+      add({ id:`trend:${o.g}`, sec:'what', tier:o.tier, p:o.p, head:`${o.g} is ${o.sb > o.sa ? 'taking up more of' : 'fading from'} your watching.`, body:`${iPct(o.sa)} of your ${ya} films, ${iPct(o.sb)} in ${yb} (${o.ka} of ${la.length}, then ${o.kb} of ${lb.length}).`,
+        viz:{ t:'bars', v:yrs.map(([, l]) => l.filter(r => r.g === o.g).length / l.length), l:yrs.map(([y]) => String(y)), hi:[yrs.length - 1], genre:o.g }, ids:lb.filter(r => r.g === o.g).map(r => r.m.id), label:`${o.g} in ${yb}` }); }
+  // WHAT. Which decades the films come from, and whether one genre runs older or newer than the rest.
+  const withY = rows.filter(r => r.y);
+  if (withY.length >= 20) { const dm = by(withY, r => Math.floor(r.y / 10) * 10), d0 = Math.min(...dm.keys()), d1 = Math.max(...dm.keys()), decs = []; for (let d = d0; d <= d1; d += 10) decs.push([d, dm.get(d) || []]);
+    const top = decs.reduce((p, q) => q[1].length > p[1].length ? q : p), old = withY.reduce((p, q) => q.y < p.y ? q : p), ages = dated.filter(r => r.y && r.d.y >= r.y).map(r => r.d.y - r.y), age = ages.length >= 20 ? Math.floor(iMedian(ages)) : null;
+    add({ id:'era', sec:'what', head:top[1].length >= withY.length / 2 ? `Most of what you watch is from the ${top[0]}s.` : `The ${top[0]}s are your biggest decade.`,
+      body:`${iPct(top[1].length / withY.length)} of your films (${iNum(top[1].length)}). Your oldest is ${old.m.name} (${old.y}).` + (age == null ? '' : ` Half were ${age === 0 ? 'out the same year you watched them' : age === 1 ? 'a year old or less when you watched them' : `${age} years old or less when you watched them`}.`),
+      viz:{ t:'bars', v:decs.map(([, l]) => l.length), l:decs.map(([d], i) => decs.length > 8 && i % 2 ? '' : '’' + String(d).slice(2)), hi:[decs.findIndex(x => x === top)] }, ids:top[1].map(r => r.m.id), label:`From the ${top[0]}s` });
+    const ge = genres.map(([g, l]) => [g, l.filter(r => r.y)]).filter(([, l]) => l.length >= 15 && withY.length - l.length >= 15).map(([g, l]) => { const a = l.map(r => r.y), rest = withY.filter(r => r.g !== g).map(r => r.y); return { g, l, med:Math.round(iMedian(a)), rest:Math.round(iMedian(rest)), p:welch(a, rest).p }; }), q = bhAdjust(ge.map(o => o.p));
+    ge.forEach((o, i) => { o.tier = Math.abs(o.med - o.rest) >= 8 ? tierOf(q[i]) : null; });
+    for (const o of [ge.filter(o => o.tier && o.med < o.rest).sort((a, b) => a.p - b.p)[0], ge.filter(o => o.tier && o.med > o.rest).sort((a, b) => a.p - b.p)[0]]) if (o) { const older = o.med < o.rest, part = o.l.filter(r => older ? r.y < o.rest : r.y > o.rest);
+      add({ id:`era:${o.g}`, sec:'what', tier:o.tier, p:o.p, head:`Your ${gl(o.g)} runs ${older ? 'older' : 'newer'}.`, body:`Half of it came out ${older ? 'before' : 'after'} ${o.med}. For the rest of your diary the halfway point is ${o.rest}.`, ids:part.map(r => r.m.id), label:`${o.g}, ${older ? 'older' : 'newer'} titles` }); } }
+  // WHAT. Tags: the most used, and pairs that turn up together far more often than chance would put them there.
+  if (tags.length && tags[0][1].length >= 5) { const [t0, l0] = tags[0]; add({ id:'toptag', sec:'what', head:`Beyond genre names, “${t0}” is your most-used tag.`, body:`${iFilms(l0.length)} (${iPct(l0.length / N)}).` + (tags.length > 2 && tags[2][1].length >= 3 ? ` Next come ${iList(tags.slice(1, 3).map(([t, l]) => `“${t}” (${l.length})`))}.` : ''), ids:l0.map(r => r.m.id), label:`Tagged “${t0}”` });
+    const el = tags.filter(([, l]) => l.length >= 10).slice(0, 60), ps = [], cands = [];
+    for (let i = 0; i < el.length; i++) for (let j = i + 1; j < el.length; j++) { const [a, la] = el[i], [b, lb] = el[j]; if (a.includes(b) || b.includes(a)) continue; const sb = new Set(lb), both = la.filter(r => sb.has(r)), c = both.length, p = c ? hyperTail(c, N, la.length, lb.length) : 1, pi = ps.push(p) - 1, lift = c / (la.length * lb.length / N);
+      if (c >= 6 && lift >= 2.5) cands.push({ a, b, na:la.length, nb:lb.length, c, lift, p, pi, both }); }
+    const q = bhAdjust(ps);
+    for (const o of cands.map(o => ({ ...o, tier:tierOf(q[o.pi]) })).filter(o => o.tier).sort((x, y) => x.p - y.p).slice(0, 2))
+      add({ id:`pair:${o.a}:${o.b}`, sec:'what', tier:o.tier, p:o.p, head:`“${o.a}” and “${o.b}” tend to arrive together.`, body:`${o.c} films carry both tags, about ${o.lift >= 10 ? Math.round(o.lift) : o.lift.toFixed(1)} times what chance would give (they sit on ${o.na} and ${o.nb} films).`, ids:o.both.map(r => r.m.id), label:`${o.a} + ${o.b}` }); }
+  const rt = rows.filter(r => r.x && +r.x.runtime > 0);
+  if (rt.length >= 20 && rt.length >= N * .6) { const total = rt.reduce((s, r) => s + +r.x.runtime, 0), hours = Math.round(total / 60), long = rt.reduce((p, q) => +q.x.runtime > +p.x.runtime ? q : p), epics = rt.filter(r => +r.x.runtime >= 150);
+    add({ id:'runtime', sec:'what', head:`Your diary adds up to about ${iNum(hours)} hours of film.`, body:(rt.length < N ? `That counts the ${iNum(rt.length)} films with a known running time. ` : '') + `It is roughly ${Math.round(hours / 24)} days end to end, at ${iHm(total / rt.length)} a film. The longest is ${long.m.name} (${iHm(+long.x.runtime)}).`, ids:epics.length >= 3 ? epics.map(r => r.m.id) : null, label:'Two and a half hours or longer' }); }
+
+  // WHO. The actors and directors seen most, and the regulars whose films score best.
+  const people = (field, minN, noun) => { const known = rows.filter(r => r.x && r.x[field] && r.x[field].length); if (known.length < 30 || known.length < N * .4) return;
+    const mp = new Map(); for (const r of known) for (const nm of new Set(r.x[field])) { let a = mp.get(nm); if (!a) mp.set(nm, a = []); a.push(r); }
+    const top = [...mp].filter(([, l]) => l.length >= minN).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])); if (!top.length) return;
+    const [nm, l] = top[0], tie = top.length > 1 && top[1][1].length === l.length, next = top.slice(1, 3);
+    add({ id:`most:${field}`, sec:'who', head:noun === 'actor' ? (tie ? `${nm} is among the actors you have seen most.` : `You have seen ${nm} more than any other actor.`) : (tie ? `${nm} is among your most-watched directors.` : `Your most-watched director is ${nm}.`), body:`${iFilms(l.length)}.` + (next.length ? ` Then ${iList(next.map(([n2, l2]) => `${n2} (${l2.length})`))}.` : ''), ids:l.map(r => r.m.id), label:`${noun === 'actor' ? 'With' : 'Directed by'} ${nm}` });
+    if (overall == null) return; const best = top.map(([n2, l2]) => ({ nm:n2, l:l2.filter(r => r.r != null) })).filter(o => o.l.length >= minN).map(o => ({ ...o, mean:iMean(o.l.map(r => r.r)) })).sort((a, b) => b.mean - a.mean || b.l.length - a.l.length)[0];
+    if (best && best.mean >= overall + .5) add({ id:`best:${field}`, sec:'who', head:`${best.nm} is your best-rated ${noun === 'actor' ? 'regular' : 'director'}.`, body:`${iStar(best.mean)} across ${iFilms(best.l.length)}, against your ${iStar(overall)} average. That is among ${noun}s with ${minN === 3 ? 'three' : 'four'} or more of your rated films.`, ids:best.l.map(r => r.m.id), label:`${noun === 'actor' ? 'With' : 'Directed by'} ${best.nm}` }); };
+  people('cast', 4, 'actor'); people('dir', 3, 'director');
+
+  // The strongest tested patterns lead the panel as key insights.
+  // Key insights: the best-supported tested pattern from each section, then one more of a different kind and subject, so the lead is not four versions of one finding.
+  const tested = items.filter(o => o.tier).sort((a, b) => (a.tier === 'clear' ? 0 : 1) - (b.tier === 'clear' ? 0 : 1) || a.p - b.p), part = o => o.id.split(':'), fam = o => part(o)[0] + (/^(rate|season)$/.test(part(o)[0]) ? ':' + part(o)[1] : ''), sub = o => part(o).pop(), key = [];
+  for (const sec of ['when', 'rate', 'what', 'who']) { const pool = tested.filter(x => x.sec === sec), o = pool.find(x => x.tier === pool[0].tier && !x.id.startsWith('season:tag')) || pool[0]; if (o) key.push(o); } // a genre's season leads over a tag's when both are equally well supported
+  const more = tested.find(o => !key.includes(o) && !key.some(k => fam(k) === fam(o) || sub(k) === sub(o))); if (more && key.length < 4) key.push(more);
+  for (const o of key) o.key = true;
+  return { n:N, dated:Nd, rated:Nr, first, last, items };
+}
+// --- the panel ---
+const INS = { open:false, dirty:true, data:null, timer:0 }, INS_SEC = [['key', 'Key insights'], ['when', 'When you watch'], ['rate', 'How you rate'], ['what', 'What you watch'], ['who', 'Who you watch']];
+const insSouth = () => { try { const z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; return /^(Australia|Antarctica)\//.test(z) || /^(Pacific\/(Auckland|Chatham|Fiji)|America\/(Sao_Paulo|Argentina|Santiago|Montevideo|Asuncion|La_Paz|Lima)|Africa\/(Johannesburg|Maputo|Harare|Windhoek|Gaborone|Lusaka)|Indian\/(Mauritius|Reunion))/.test(z); } catch (e) { return false; } }; // season names follow the hemisphere the browser's time zone points to
+function insViz(v) { const col = v.genre ? genreColor(v.genre) : '';
+  if (v.t === 'bars') { const max = Math.max(...v.v, 1e-9), hi = new Set(v.hi || []); return `<span class="ibars${v.thin ? ' thin' : ''}">${v.v.map((x, i) => `<i${hi.has(i) ? ` class="hi"${col ? ` style="height:${Math.max(4, Math.round(x / max * 100))}%;background:${col}"` : ` style="height:${Math.max(4, Math.round(x / max * 100))}%"`}` : ` style="height:${Math.max(4, Math.round(x / max * 100))}%"`}${v.l && v.l[i] ? ` data-l="${esc(v.l[i])}"` : ''}></i>`).join('')}</span>`; }
+  if (v.t === 'pair') return `<span class="ipair">${v.rows.map(([name, share, text], i) => `<span><em>${esc(name)}</em><u><b style="width:${Math.round(Math.max(0, Math.min(1, share)) * 100)}%${!i && col ? `;background:${col}` : ''}"></b></u><b>${esc(text)}</b></span>`).join('')}</span>`;
+  if (v.t === 'stack') return `<span class="istack">${v.parts.map(([g, n]) => `<i style="flex:${n};background:${genreColor(g)}" title="${esc(g)}: ${n}"></i>`).join('')}</span>`;
+  return ''; }
+function renderInsights() {
+  if (!INS.open) return; if (INS.dirty || !INS.data) { INS.data = buildInsights(S.movies, metaOf, m => lbOf(m)?.avg ?? null, { south:insSouth() }); INS.dirty = false; }
+  const D = INS.data, all = D.items;
+  const card = (o, big) => { const i = all.indexOf(o), n = o.ids ? o.ids.length : 0;
+    const inner = (o.tier ? `<span class="it ${o.tier}" title="${o.tier === 'clear' ? 'Very unlikely to be chance, even after allowing for every similar comparison that was checked.' : 'Stands out, but treat it as a lead. A diary with no real patterns would still show about one of these.'}">${o.tier === 'clear' ? 'Clear pattern' : 'Early signal'}</span>` : '')
+      + `<strong class="ih">${esc(o.head)}</strong><span class="ib">${esc(o.body)}</span>${o.viz ? insViz(o.viz) : ''}` + (n ? `<span class="ig"><span class="go">Show ${n === 1 ? 'this film' : `these ${n.toLocaleString()} films`}</span><span class="un">Showing ${n === 1 ? 'this film' : `these ${n.toLocaleString()} films`}. Click to clear</span></span>` : '');
+    return n ? `<button class="ins${big ? ' big' : ''}" data-ins="${i}">${inner}</button>` : `<div class="ins${big ? ' big' : ''}">${inner}</div>`; };
+  $('#inssub').textContent = D.n ? `${D.n.toLocaleString()} film${D.n === 1 ? '' : 's'}${D.first ? `, ${I_MON[D.first.mo]} ${D.first.y} to ${I_MON[D.last.mo]} ${D.last.y}` : ''}` : '';
+  let html = '';
+  if (!D.n) html = '<p class="inote">Load a diary to see what stands out in it.</p>';
+  else { if (D.n < 30) html += '<p class="inote">With fewer than 30 films there is not enough here to find patterns yet. This is what your diary shows so far.</p>';
+    for (const [sec, title] of INS_SEC) { const list = sec === 'key' ? all.filter(o => o.key) : all.filter(o => o.sec === sec && !o.key);
+      if (sec === 'key' && !list.length) { if (D.n >= 30) html += `<section class="isec"><h3>${title}</h3><p class="inote">Nothing stands clear of chance yet. Patterns need more films behind them.</p></section>`; continue; }
+      if (list.length) html += `<section class="isec"><h3>${title}</h3>${list.map(o => card(o, sec === 'key')).join('')}</section>`; }
+    if (!all.some(o => o.sec === 'who')) html += '<p class="inote">Add a TMDB key under Posters and Cast to see which actors and directors you watch most.</p>';
+    html += '<p class="inote foot">Worked out in your browser from your diary alone, by counting and standard statistical tests. No AI model is involved. A “clear pattern” is very unlikely to be chance. An “early signal” is a lead worth watching: a diary with no real patterns would still show about one.</p>'; }
+  $('#insbody').innerHTML = html; markInsight();
+}
+function markInsight() { const on = S.focus && S.focus.dim === 'pick' && S.pick ? S.pick.id : null, D = INS.data; if (!D) return; for (const el of document.querySelectorAll('#insbody [data-ins]')) { const hit = D.items[+el.dataset.ins].id === on; el.classList.toggle('on', hit); el.setAttribute('aria-pressed', hit); } }
+function showInsight(o) { // gathers the films behind an insight around one hub and lines them up below; a second click lets them go
+  if (S.focus && S.focus.dim === 'pick' && S.pick && S.pick.id === o.id) return setFocus(null);
+  if (S.view === 'arch') setView('graph');
+  S.pick = { id:o.id, label:o.label, ids:new Set(o.ids) }; if (S.sel != null) select(null); setFocus({ dim:'pick', value:o.label, id:'pick:' + o.label }); }
+function toggleInsights(on = !INS.open) { INS.open = on; $('#insights').classList.toggle('open', on); document.body.classList.toggle('insights-on', on); $('#insbtn').setAttribute('aria-pressed', on); if (on) renderInsights(); if (S.view === 'bars') { clampBars(); requestDraw(); } }
+$('#insbtn').addEventListener('click', () => toggleInsights());
+$('#insclose').addEventListener('click', () => toggleInsights(false));
+$('#insbody').addEventListener('click', ev => { const b = ev.target.closest('[data-ins]'); if (b && INS.data) showInsight(INS.data.items[+b.dataset.ins]); });
 
 /* ---------- TMDB ---------- */
 async function tmdb(path, params = {}) {
@@ -2098,7 +2353,7 @@ function archFocus(f, zoomTo = true) {
 function archFocusPerson(p, role = 'c', zoomTo = true) { const list = archFilms(p, role); if (!list.length) return;
   archFocus({ p, role, name:A.people[p], list, x:d3.mean(list, i => A.pos[i * 2]), y:d3.mean(list, i => A.pos[i * 2 + 1]) }, zoomTo); }
 function renderArchTray() {
-  const el = $('#tray'), f = A.focus, on = !!f || A.gsel != null; el.classList.toggle('open', on); document.body.classList.toggle('tray-on', on); A.vlist = null; $('#traydecs').hidden = true; $('#traycount').title = ''; if (!on) return; if (!f) return renderGenreTray();
+  const el = $('#tray'), f = A.focus, on = !!f || A.gsel != null; el.classList.toggle('open', on); document.body.classList.toggle('tray-on', on); A.vlist = null; $('#traydecs').hidden = true; $('#traynote').textContent = ''; if (!on) return; if (!f) return renderGenreTray();
   const list = Array.from(f.list).sort((a, b) => A.y[a] - A.y[b] || a - b);
   const mine = list.filter(i => A.flag[i] & 1).length; $('#traytitle').textContent = (f.role === 'd' ? 'Directed by ' : 'With ') + f.name; $('#traycount').textContent = `${list.length} film${list.length === 1 ? '' : 's'}, ${mine} in your diary`;
   $('#cards').innerHTML = list.map(i => archCard(i)).join('');
@@ -2121,7 +2376,7 @@ function renderGenreTray() { // a group can hold over a hundred thousand films, 
   const bar = $('#traydecs'), shown = decs.filter(d => d.q < n); bar.hidden = shown.length < 2; A.vdec = null; A.vpin = null;
   bar.innerHTML = shown.map(d => `<button class="chip" data-dec="${d.dec}" data-q="${d.q}" title="Jump to the ${d.dec}s: ${d.n.toLocaleString()} film${d.n === 1 ? '' : 's'}">${d.dec}s</button>`).join(''); bar.scrollLeft = 0;
   $('#traytitle').textContent = h.name;
-  $('#traycount').textContent = `${all.length.toLocaleString()} film${all.length === 1 ? '' : 's'}, ${mine} in your diary` + (n < all.length ? `, first ${n.toLocaleString()} shown` : '') + (S.key || !n ? '' : '. Posters for films outside your diary need a TMDB key'); $('#traycount').title = $('#traycount').textContent;
+  $('#traycount').textContent = `${all.length.toLocaleString()} film${all.length === 1 ? '' : 's'}, ${mine} in your diary` + (n < all.length ? `, first ${n.toLocaleString()} shown` : ''); $('#traynote').textContent = $('#traynote').title = S.key || !n ? '' : 'Posters for films outside your diary need a TMDB key';
   const box = $('#cards'); box.innerHTML = n ? `<div class="vspace" style="width:${n * A_CARD - 10}px"></div>` : '<span class="hint" style="margin:0">No films from this group fall in the release years showing.</span>'; box.scrollLeft = 0; paintGenreTray();
 }
 function paintGenreTray() {
@@ -2231,7 +2486,7 @@ addEventListener('resize', () => { resize(); });
   lbDir = (await store.get('lbDir')) || null; renderLb();
   if (document.fonts?.ready) document.fonts.ready.then(requestDraw);
   if (!(await store.get('onboarded'))) openOnboard();
-  window.__graph = { S, A, drawArch, archGenre, archLayout, setView, csvRows, csvAddTags, addTags, select, applyCsv, genreModel, guessGenre, toMovies, get nodes() { return nodes; }, get links() { return links; } };
+  window.__graph = { S, A, INS, buildInsights, toggleInsights, drawArch, archGenre, archLayout, setView, csvRows, csvAddTags, addTags, select, applyCsv, genreModel, guessGenre, toMovies, get nodes() { return nodes; }, get links() { return links; } };
 })();
 })();
 </script>
