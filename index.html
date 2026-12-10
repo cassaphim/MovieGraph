@@ -415,7 +415,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div id="top">
   <div class="brand">
     <button class="iconbtn" id="railbtn" title="Show or hide filters" aria-label="Show or hide filters">☰</button>
-    <h1>Movie Graph <small id="ver" title="Version 1.3">v1.3</small></h1>
+    <h1>Movie Graph <small id="ver" title="Version 1.4">v1.4</small></h1>
   </div>
   <div id="searchwrap">
     <input id="search" type="search" autocomplete="off" placeholder="Search an actor, film, tag or director" aria-label="Search an actor, film, tag or director">
@@ -2222,12 +2222,13 @@ function archLoad() {
   if (A.ready) return Promise.resolve(true);
   return A.loading ||= (async () => {
     toast('Loading the archive…', 20000);
-    let base = 'movie-graph-archive-imdb-', part = await archScript(base + '0.js'); // a private IMDb build, if one sits beside the page
-    if (!part) { base = null; part = await archScript('movie-graph-archive.js'); }
+    let base = 'movie-graph-archive-tmdb-', part = await archScript(base + '0.js'); // a TMDB build made with the builder page
+    if (!part) { base = 'movie-graph-archive-imdb-'; part = await archScript(base + '0.js'); } // or a private IMDb build, if one sits beside the page
+    if (!part) { base = null; part = await archScript('movie-graph-archive.js'); } // or the Wikipedia list this began with
     $('#toast').style.display = 'none'; A.loading = null;
     if (!part || part.v !== 2) { toast('Archival Mode needs its archive file in the same folder as this page.', 9000); return false; }
     try { archInit(part); archAddPart(part); } catch (e) { toast('The archive file could not be read.'); return false; }
-    A.ready = true; if (base && part.tiers > 1) archMore(base, part.tiers); // the long tail keeps loading in the background
+    A.ready = true; if (base && A.tiers > 1) archMore(base, A.tiers); // the long tail keeps loading in the background
     return true;
   })();
 }
@@ -2236,7 +2237,10 @@ async function archMore(base, tiers) {
     archAddPart(part); if (S.view === 'arch') { archMatch(); if (A.focus) archFocusPerson(A.focus.p, A.focus.role, false); else archStyle(); renderArchRail(); if (A.gsel != null) renderArchTray(); requestDraw(); } }
 }
 function archInit(m) {
-  const N = A.N = m.total; A.meta = m;
+  // A phone or small tablet takes the first two files only (the best-known films): the long tail is several hundred thousand more titles.
+  A.full = m.total; A.tiers = m.tiers || 1; if (m.tn && m.tg && A.tiers > 2 && coarse.matches && Math.min(screen.width, screen.height) <= 820) { A.tiers = 2;
+    m = { ...m, total:m.tn[0] + m.tn[1], gcount:m.tg[0].map((c, gi) => c + m.tg[1][gi]) }; }
+  const N = A.N = m.total; A.meta = m; A.id = m.link === 'tmdb' ? new Uint32Array(N) : null;
   A.t = new Array(N); A.y = new Uint16Array(N); A.g = new Uint8Array(N); A.rt = new Uint8Array(N); A.vt = new Uint32Array(N);
   A.co = new Uint32Array(N + 1); A.cf = new Uint32Array(m.ctotal); A.dco = new Uint32Array(N + 1); A.df = new Uint32Array(m.dtotal || 0);
   A.people = new Array(m.ptotal); A.pos = new Float32Array(N * 2); A.col = new Uint8Array(N * 4); A.size = new Float32Array(N); A.flag = new Uint8Array(N);
@@ -2250,7 +2254,7 @@ function archAddPart(p) {
   let ci = A.co[n0], di = A.dco[n0], cj = 0, dj = 0;
   for (let k = 0; k < m; k++) { const i = n0 + k; A.t[i] = p.t[k];
     const yr = A.y[i] = yb + parseInt(p.y.slice(k * 2, k * 2 + 2), 16); if (yr < A.ext[0]) A.ext[0] = yr; if (yr > A.ext[1]) A.ext[1] = yr;
-    A.g[i] = p.g.charCodeAt(k) - 97; if (p.r) A.rt[i] = parseInt(p.r.slice(k * 2, k * 2 + 2), 16); if (p.vt) A.vt[i] = p.vt[k];
+    A.g[i] = p.g.charCodeAt(k) - 97; if (p.r) A.rt[i] = parseInt(p.r.slice(k * 2, k * 2 + 2), 16); if (p.vt) A.vt[i] = p.vt[k]; if (A.id && p.ids) A.id[i] = p.ids[k];
     for (let q = p.cn.charCodeAt(k) - 48; q > 0; q--) A.cf[ci++] = p.c[cj++]; A.co[i + 1] = ci;
     if (p.dn) for (let q = p.dn.charCodeAt(k) - 48; q > 0; q--) A.df[di++] = p.d[dj++]; A.dco[i + 1] = di; }
   A.n = n0 + m; A.parts++; if (!A.yUser) [A.y0, A.y1] = A.ext;
@@ -2413,7 +2417,7 @@ function pickArch(ev) {
 }
 const archRating = i => A.rt[i] ? (A.rt[i] / 10).toFixed(1) : '';
 function archTip(i) { const m = A.wmap.get(i), gname = A.meta.genres[A.g[i]];
-  return `${esc(A.t[i])}<small>${A.y[i]}, ${esc(gname)}${A.rt[i] ? `, IMDb ${archRating(i)}` : ''}</small>${m ? `<div class="tr">In your diary${m.rating != null ? `, rated ${m.rating}★` : ''}</div>` : ''}`; }
+  return `${esc(A.t[i])}<small>${A.y[i]}, ${esc(gname)}${A.rt[i] ? `, ${archSrc()} ${archRating(i)}` : ''}</small>${m ? `<div class="tr">In your diary${m.rating != null ? `, rated ${m.rating}★` : ''}</div>` : ''}`; }
 function fitArch(animate = true) { if (!A.hubs.length) return; const f = frame();
   const ax = d3.min(A.hubs, h => h.x - h.R), bx = d3.max(A.hubs, h => h.x + h.R), ay = d3.min(A.hubs, h => h.y - h.R * 1.06 - 24), by = d3.max(A.hubs, h => h.y + h.R);
   const k = .94 * Math.min(f.w / (bx - ax), f.h / (by - ay)); go(d3.zoomIdentity.translate(f.x + f.w / 2 - k * (ax + bx) / 2, f.y + f.h / 2 - k * (ay + by) / 2).scale(k), animate); }
@@ -2478,28 +2482,32 @@ let apq = [], apBusy = 0, apTimer;
 function archPosterFetch(from, to) { if (!S.key) return; clearTimeout(apTimer); apTimer = setTimeout(() => { const list = A.vlist; if (!list) return; apq = [];
   for (let q = from; q < to && q < list.length; q++) { const i = list[q]; if (!A.wmap.has(i) && !A.posters.has(i)) apq.push(i); } archPosterPump(); }, 350); }
 function archPosterPump() { while (apBusy < 4 && apq.length) { const i = apq.shift(); if (A.posters.has(i)) continue; A.posters.set(i, null); apBusy++;
-  lookup({ name:A.t[i], year:A.y[i] }, true).then(r => { if (!r || r.miss || !r.poster) return; A.posters.set(i, r);
+  archLookup(i, true).then(r => { if (!r || r.miss || !r.poster) return; A.posters.set(i, r);
       const pp = document.querySelector(`.acard[data-ai="${i}"] .pp`); if (pp) pp.innerHTML = `<img src="${esc(thumbSrc(r))}" alt="">`; if (A.sel === i) renderArchDetail(); })
     .catch(e => { if (e.auth) apq = []; else A.posters.delete(i); }).finally(() => { apBusy--; archPosterPump(); }); } }
+const archSrc = () => A.meta.link === 'tmdb' ? 'TMDB' : 'IMDb';
+const archLookup = (i, light) => !(A.id && A.id[i]) ? lookup({ name:A.t[i], year:A.y[i] }, light) : light ? tmdb('/movie/' + A.id[i]).then(d => ({ id:d.id, poster:d.poster_path || '', date:d.release_date || '' })) : details(A.id[i]);
 function renderArchDetail() {
   const el = $('#detail'), i = A.sel, on = i != null && A.ready; document.body.classList.toggle('detail-on', on); el.classList.toggle('open', on); if (!on) { el.innerHTML = ''; return; }
-  const g = A.meta.genres[A.g[i]], col = A.hubOf[A.g[i]].color, w = A.wmap.get(i), x = (w && metaOf(w)) || A.posters.get(i), rel = A.relInfo.get(i), t = A.t[i], imdb = A.meta.link === 'imdb';
+  const g = A.meta.genres[A.g[i]], col = A.hubOf[A.g[i]].color, w = A.wmap.get(i), x = (w && metaOf(w)) || A.posters.get(i), rel = A.relInfo.get(i), t = A.t[i], src = A.meta.link, tid = A.id && A.id[i];
+  const out = src === 'tmdb' ? [tid ? 'https://www.themoviedb.org/movie/' + tid : 'https://www.themoviedb.org/search/movie?query=' + encodeURIComponent(t), 'See it on TMDB']
+    : src === 'imdb' ? ['https://www.imdb.com/find/?q=' + encodeURIComponent(t + ' ' + A.y[i]), 'Find it on IMDb'] : ['https://en.wikipedia.org/wiki/Special:Search?search=' + encodeURIComponent(t + ' ' + A.y[i] + ' film'), 'Find it on Wikipedia'];
   const chips = (list, role) => Array.from(list, p => `<button class="chip" data-aperson="${p}" data-arole="${role}">${esc(A.people[p])}</button>`).join('');
   el.innerHTML = `<button class="iconbtn close" aria-label="Close details">✕</button>
     <div class="poster${w ? ' mine' : ''}">${hasPoster(x) ? `<img src="${esc(bigSrc(x))}" data-fb="${esc(x.thumb || '')}" alt="Poster for ${esc(t)}">` : `<div class="ph" style="color:${col}">${esc(t)}<small>${S.key ? 'Looking for a poster' : 'Add a TMDB key under Posters and cast to see posters here'}</small></div>`}</div>
     <div class="dbody">${w ? '<span class="badge">In your diary</span>' : ''}<h2>${esc(t)}</h2>
     <dl><dt>Released</dt><dd>${A.y[i]}</dd><dt>Genre</dt><dd><span class="chip"><i style="background:${col}"></i>${esc(g)}</span></dd>
-      ${A.rt[i] ? `<dt>IMDb rating</dt><dd>${archRating(i)} from ${A.vt[i].toLocaleString()} votes</dd>` : ''}
+      ${A.rt[i] ? `<dt>${archSrc()} rating</dt><dd>${archRating(i)} from ${A.vt[i].toLocaleString()} votes</dd>` : ''}
       ${archDirs(i).length ? `<dt>Director</dt><dd><div class="chips">${chips(archDirs(i), 'd')}</div></dd>` : ''}
       ${w ? `<dt>My rating</dt><dd>${stars(w.rating)}</dd>${w.watched ? `<dt>Watched</dt><dd>${esc(fmtDate(w.watched))}</dd>` : ''}` : ''}</dl>
     ${!w && rel ? `<p style="margin-bottom:14px">${rel.role === 'd' ? `Directed by ${esc(A.people[rel.p])}, who directed ${rel.c} film${rel.c === 1 ? '' : 's'} in your diary.` : `Shares ${esc(A.people[rel.p])} with ${rel.c} film${rel.c === 1 ? '' : 's'} in your diary.`}</p>` : ''}
     ${archCast(i).length ? `<h3>Cast</h3><div class="chips">${chips(archCast(i), 'c')}</div>` : ''}
-    <p style="margin-top:14px"><a href="${imdb ? 'https://www.imdb.com/find/?q=' + encodeURIComponent(t + ' ' + A.y[i]) : 'https://en.wikipedia.org/wiki/Special:Search?search=' + encodeURIComponent(t + ' ' + A.y[i] + ' film')}" target="_blank" rel="noopener">${imdb ? 'Find it on IMDb' : 'Find it on Wikipedia'}</a></p></div>`;
-  if (!hasPoster(x) && S.key && !A.posters.has(i)) { A.posters.set(i, null); lookup({ name:t, year:A.y[i] }).then(r => { if (r && !r.miss) { A.posters.set(i, r); if (A.sel === i) renderArchDetail(); } }).catch(() => {}); }
+    <p style="margin-top:14px"><a href="${out[0]}" target="_blank" rel="noopener">${out[1]}</a></p></div>`;
+  if (!hasPoster(x) && S.key && !A.posters.has(i)) { A.posters.set(i, null); archLookup(i).then(r => { if (r && !r.miss) { A.posters.set(i, r); if (A.sel === i) renderArchDetail(); } }).catch(() => {}); }
 }
 function renderArchRail() {
   if (!A.ready) return; const M = A.meta; let shown = 0; for (let i = 0; i < A.n; i++) if (archVisible(i)) shown++;
-  const more = A.n < A.N ? `<br>Loading the rest: ${A.n.toLocaleString()} of ${A.N.toLocaleString()} so far` : '';
+  const more = A.n < A.N ? `<br>Loading the rest: ${A.n.toLocaleString()} of ${A.N.toLocaleString()} so far` : A.full > A.N ? `<br>On a phone, the best-known ${A.N.toLocaleString()} of ${A.full.toLocaleString()} load` : '';
   $('#acount').innerHTML = `${shown.toLocaleString()}<small>${shown === A.n ? 'films in the archive' : `of ${A.n.toLocaleString()} archive films showing`}, <b>${A.wmap.size}</b> in your diary${more}</small>`;
   document.querySelectorAll('#ashow .chip').forEach(c => c.classList.toggle('on', c.dataset.show === A.show));
   $('#agenres').innerHTML = A.hubs.slice().sort((a, b) => b.count - a.count).map(h => `<button class="chip${A.offG[h.gi] ? ' off' : ''}" data-ag="${h.gi}" aria-pressed="${!A.offG[h.gi]}"><i style="background:${h.color}"></i>${esc(h.name)} <small>${h.count.toLocaleString()}</small></button>`).join('');
@@ -2569,7 +2577,7 @@ document.addEventListener('click', ev => { const b = ev.target.closest('[data-pr
   lbDir = (await store.get('lbDir')) || null; renderLb();
   if (document.fonts?.ready) document.fonts.ready.then(requestDraw);
   if (!(await store.get('onboarded'))) openOnboard();
-  window.__graph = { S, A, INS, buildInsights, toggleInsights, drawArch, archGenre, archLayout, setView, csvRows, csvAddTags, addTags, select, applyCsv, genreModel, guessGenre, toMovies, get nodes() { return nodes; }, get links() { return links; } };
+  window.__graph = { S, A, INS, buildInsights, toggleInsights, drawArch, archGenre, archSelect, archLayout, setView, csvRows, csvAddTags, addTags, select, applyCsv, genreModel, guessGenre, toMovies, get nodes() { return nodes; }, get links() { return links; } };
 })();
 })();
 </script>
